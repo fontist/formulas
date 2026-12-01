@@ -29,6 +29,7 @@
 #   ruby .github/scripts/sync_weights.rb --weights-dir weights --formulas-dir Formulas [--dry-run]
 
 require "yaml"
+require "date"
 require "json"
 require "optparse"
 
