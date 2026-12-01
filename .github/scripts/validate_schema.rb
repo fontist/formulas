@@ -195,6 +195,12 @@ class ValidateSchema
       unless resource["format"]
         add_warning(file, "Google resource '#{name}' missing 'format' field")
       end
+    elsif resource["source"] == "windows_fod"
+      # Windows Features-on-Demand resources install via a capability name,
+      # not a download URL (all Formulas/windows/*_supplemental_fonts.yml).
+      unless resource["capability_name"]
+        add_error(file, "Windows FoD resource '#{name}' missing 'capability_name' field")
+      end
     else
       # URL-based resources (legacy v4 style still supported)
       unless resource["urls"] || resource["url"]
