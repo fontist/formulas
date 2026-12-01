@@ -1,0 +1,114 @@
+name: weight-sync
+
+# Refreshes the per-style `weight:` declarations in Formulas/**.yml from the
+# raw-font archive (fontist/fontist#575's weight-resolution pipeline). The
+# compute runs HERE — a public repo's free Actions minutes — against a token
+# checkout of fontist/fontist-archive-private, whose own Actions are billing-
+# blocked; only metadata facts cross back into this repo, never font binaries.
+#
+# Decision rules live in .github/scripts/sync_weights.rb (mirrors the merged
+# manual pass, fontist/formulas#302).
+
+on:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      build_flags:
+        description: 'Extra bin/build flags (e.g. "--limit 20" for a smoke run)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  weights:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            label: google
+            build_flags: "--source google"
+          - runner: ubuntu-latest
+            label: sil
+            build_flags: "--source sil"
+          - runner: macos-latest
+            label: macos
+            build_flags: "--source macos"
+          # The catch-all leg: every formula NOT under a named-source subtree.
+          - runner: ubuntu-latest
+            label: rest
+            build_flags: "--exclude-source google --exclude-source sil --exclude-source macos"
+    runs-on: ${{ matrix.runner }}
+    env:
+      BUILD_FLAGS: ${{ inputs.build_flags }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the raw-font archive
+        uses: actions/checkout@v4
+        with:
+          repository: fontist/fontist-archive-private
+          ref: main
+          token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
+          path: archive
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+          working-directory: archive
+
+      - name: Build the weights dataset (leg ${{ matrix.label }})
+        working-directory: archive
+        run: |
+          ruby bin/build --weights-only --formula-dir ../Formulas \
+            ${{ matrix.build_flags }} ${BUILD_FLAGS} \
+            --hash-file /tmp/weights-hashes.json --verbose
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: weights-${{ matrix.label }}
+          path: archive/weights
+          retention-days: 7
+
+  sync:
+    needs: weights
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: weights-*
+          merge-multiple: true
+          path: weights
+
+      - name: Sync weight declarations
+        run: |
+          ruby .github/scripts/sync_weights.rb \
+            --weights-dir weights --formulas-dir Formulas | tee sync-report.txt
+
+      - name: Schema validation
+        run: ruby .github/scripts/validate_schema.rb --directory Formulas
+
+      - name: Upload sync report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weight-sync-report
+          path: sync-report.txt
+          retention-days: 7
+
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
+          add-paths: Formulas
+          commit-message: 'Declare weight: exception styles from the archive weights dataset'
+          title: 'weight-sync: refresh weight declarations'
+          body-path: sync-report.txt
+          branch: weight-sync
+          delete-branch: true
