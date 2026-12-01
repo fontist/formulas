@@ -88,7 +88,9 @@ jobs:
           path: weights
 
       - name: Sync weight declarations
+        # pipefail: the tee must not mask the sync script's exit code.
         run: |
+          set -o pipefail
           ruby .github/scripts/sync_weights.rb \
             --weights-dir weights --formulas-dir Formulas | tee sync-report.txt
 
