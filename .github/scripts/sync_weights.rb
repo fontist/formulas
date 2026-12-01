@@ -1,0 +1,216 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Applies/verifies `weight:` declarations in Formulas/**.yml from the archive
+# weights dataset (fontist/fontist-archive-private `bin/build --weights-only`,
+# keyed by each style's post_script_name).
+#
+# Decision rules mirror the merged manual pass (fontist/formulas#302), which
+# operationalizes fontist/fontist#575's two-layer design:
+#
+#   * canonical-named style whose OS/2 disagrees with the canonical CSS number:
+#     Bold-class (>= 700) → declare the canonical number (legacy files whose
+#     OS/2 lies are pinned at the name's true weight); lighter classes →
+#     report only (a Regular-less family's normal-face ambiguity needs human
+#     judgment, and fontist's Layer 1 lets the file value stand meanwhile)
+#   * canonical-named style whose OS/2 agrees → no declaration (self-resolves
+#     at lookup)
+#   * style names with no weight token at all (bare Italic/Oblique) → no
+#     declaration (self-resolvers)
+#   * nonstandard vendor style names (Book, Plain, Demi, Chancery, …) →
+#     declare the face's own OS/2 value, recorded permanently
+#   * Regular-less families (no style resolves to 400) → report only
+#
+# Idempotent: existing `weight:` declarations are kept and verified — a
+# declaration that disagrees with the computed decision is reported, never
+# rewritten.
+#
+# Usage:
+#   ruby .github/scripts/sync_weights.rb --weights-dir weights --formulas-dir Formulas [--dry-run]
+
+require "yaml"
+require "json"
+require "optparse"
+
+CANONICAL = {
+  "thin" => 100, "hairline" => 100,
+  "extralight" => 200, "ultralight" => 200,
+  "light" => 300,
+  "regular" => 400, "normal" => 400,
+  "medium" => 500,
+  "semibold" => 600, "demibold" => 600,
+  "bold" => 700,
+  "extrabold" => 800, "ultrabold" => 800,
+  "black" => 900, "heavy" => 900,
+}.freeze
+
+options = { dry_run: false }
+OptionParser.new do |opts|
+  opts.banner = "Usage: ruby sync_weights.rb [options]"
+  opts.on("--weights-dir DIR") { |d| options[:weights_dir] = d }
+  opts.on("--formulas-dir DIR") { |d| options[:formulas_dir] = d }
+  opts.on("--dry-run") { options[:dry_run] = true }
+end.parse!
+
+%i[weights_dir formulas_dir].each do |k|
+  raise OptionParser::MissingArgument, k unless options[k]
+end
+
+stats = Hash.new(0)
+reports = Hash.new { |h, k| h[k] = [] }
+changed_files = []
+
+# "Bold Italic" → "Bold"; "SemiBold" → "SemiBold"; "Italic" → nil.
+def weight_token(type)
+  tokens = type.to_s.scan(/[A-Z][a-z]*|[a-z]+|[A-Z]+(?![a-z])/).map(&:downcase)
+  tokens.find { |t| CANONICAL.key?(t) }
+end
+
+def italic_only?(type)
+  %w[Italic Oblique].any? { |w| type.to_s.include?(w) } && weight_token(type).nil?
+end
+
+def regular_less?(styles, effective)
+  styles.all? { |ps, _| effective[ps] != 400 }
+end
+
+def effective_weight(style, os2)
+  declared = style["weight"]
+  return declared.to_i unless declared.nil?
+
+  token = weight_token(style["type"])
+  canonical = token && CANONICAL[token]
+  return canonical if canonical && os2 == canonical
+
+  os2
+end
+
+def insert_weight(path, style_ps, value, comment, stats)
+  lines = File.readlines(path, chomp: true)
+  ps_idx = lines.index { |l| l =~ /^\s*post_script_name:\s*#{Regexp.escape(style_ps)}\s*$/ }
+  return false unless ps_idx
+
+  type_idx = ps_idx.downto(0).find do |i|
+    lines[i] =~ /^\s*type:/ && lines[i].to_s.index("type:")
+  end
+  return false unless type_idx && (ps_idx - type_idx) < 12
+
+  indent = lines[type_idx][/^\s*/]
+  lines.insert(type_idx + 1, "#{indent}weight: #{value}    # fontist/fontist#575: #{comment}")
+  File.write(path, lines.join("\n") + "\n")
+  stats[:declared] += 1
+  true
+end
+
+weights_files = Dir.glob(File.join(options[:weights_dir], "**", "*.json")).sort
+raise "no weights dataset under #{options[:weights_dir]}" if weights_files.empty?
+
+weights_files.each do |wf|
+  data = JSON.parse(File.read(wf))
+  formula_path = File.join(options[:formulas_dir], data["formula_path"])
+  unless File.exist?(formula_path)
+    stats[:missing_formula] += 1
+    next
+  end
+
+  yaml = YAML.safe_load_file(formula_path, permitted_classes: [Date])
+  styles = {}
+  (yaml["fonts"] || []).each do |family|
+    (family["styles"] || []).each do |style|
+      ps = style["post_script_name"]
+      styles[ps] = style if ps
+    end
+  end
+
+  # Effective weight per style, used for the Regular-less family report.
+  os2_by_ps = {}
+  data["faces"].each do |face|
+    os2_by_ps[face["ps_name"]] = face["weight_class"]
+  end
+  effective = {}
+  styles.each do |ps, style|
+    effective[ps] = effective_weight(style, os2_by_ps[ps])
+  end
+
+  if regular_less?(styles, effective)
+    rel = data["formula_path"]
+    family = (yaml["fonts"] || []).map { |f| f["name"] }.join(", ")
+    reports[:"Regular-less family (needs per-family judgment)"] << "#{rel} — #{family}"
+    stats[:regular_less_families] += 1
+  end
+
+  edits = []
+  data["faces"].each do |face|
+    ps = face["ps_name"]
+    style = styles[ps]
+    unless style
+      stats[:unmatched_ps] += 1
+      reports["face without matching formula style"] << "#{data['formula_path']} — #{ps}"
+      next
+    end
+
+    os2 = face["weight_class"]
+    if style["weight"]
+      declared = style["weight"].to_i
+      expected = effective_weight(style, os2)
+      if declared != expected
+        reports["existing weight disagrees with computed decision"] <<
+          "#{data['formula_path']} — #{ps}: declared #{declared}, computed #{expected}"
+      end
+      stats[:kept] += 1
+      next
+    end
+
+    if os2.nil?
+      stats[:no_os2] += 1
+      reports["no OS/2 weight readable"] << "#{data['formula_path']} — #{ps}"
+      next
+    end
+
+    type = style["type"]
+    if italic_only?(type)
+      stats[:self_resolving] += 1
+      next
+    end
+
+    token = weight_token(type)
+    if token
+      canonical = CANONICAL[token]
+      if os2 == canonical
+        stats[:self_resolving] += 1
+      elsif canonical >= 700
+        edits << [ps, canonical, "legacy file ships usWeightClass=#{os2}"]
+      else
+        stats[:lighter_mismatch_reported] += 1
+        reports["canonical #{canonical}-class style ships OS/2 #{os2} (left to Tier 1)"] <<
+          "#{data['formula_path']} — #{ps} (#{type})"
+      end
+    else
+      edits << [ps, os2, "vendor style name, OS/2 value recorded"]
+    end
+  end
+
+  next if edits.empty?
+
+  unless options[:dry_run]
+    edits.each do |ps, value, comment|
+      insert_weight(formula_path, ps, value, comment, stats)
+    end
+  else
+    stats[:declared] += edits.size
+  end
+  changed_files << data["formula_path"]
+end
+
+puts "weights files: #{weights_files.size}"
+puts stats.map { |k, v| "#{k}: #{v}" }.join("\n") unless stats.empty?
+unless reports.empty?
+  puts "\n--- reports ---"
+  reports.each do |kind, items|
+    puts "#{kind}: #{items.size}"
+    items.sort.each { |i| puts "  #{i}" }
+  end
+end
+puts "\nchanged files: #{changed_files.size}"
+puts changed_files.sort
+exit 0
