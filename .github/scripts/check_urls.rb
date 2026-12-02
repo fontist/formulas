@@ -188,7 +188,13 @@ class CheckUrls
   end
 
   def check_url(url)
-    uri = URI.parse(url)
+    # Google VF filenames carry brackets/commas ([wght].ttf) that URI.parse
+    # rejects raw; the URLs are valid — escape exactly those characters.
+    begin
+      uri = URI.parse(url)
+    rescue URI::InvalidURIError
+      uri = URI.parse(URI::DEFAULT_PARSER.escape(url, /[\[\] ,]/))
+    end
 
     unless %w[http https].include?(uri.scheme)
       @mutex.synchronize { @checked_urls[url] = :warning }
