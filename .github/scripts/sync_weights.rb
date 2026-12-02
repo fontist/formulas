@@ -86,17 +86,27 @@ def effective_weight(style, os2)
   os2
 end
 
-def insert_weight(path, style_ps, value, comment, stats)
+# Anchors the insertion on the style's post_script_name line, falling back
+# to its font: line for styles that declare no PostScript name.
+def insert_weight(path, style, value, comment, stats)
   lines = File.readlines(path, chomp: true)
-  ps_idx = lines.index { |l| l =~ /^\s*post_script_name:\s*#{Regexp.escape(style_ps)}\s*$/ }
-  return false unless ps_idx
-
-  type_idx = ps_idx.downto(0).find do |i|
-    lines[i] =~ /^\s*type:/ && lines[i].to_s.index("type:")
+  if style["post_script_name"]
+    anchor_re = /^\s*post_script_name:\s*#{Regexp.escape(style["post_script_name"])}\s*$/
+  elsif style["font"]
+    anchor_re = /^\s*font:\s*#{Regexp.escape(style["font"])}\s*$/
+  else
+    return false
   end
-  return false unless type_idx && (ps_idx - type_idx) < 12
 
-  indent = lines[type_idx][/^\s*/]
+  anchor_idx = lines.index { |l| l =~ anchor_re }
+  return false unless anchor_idx
+
+  type_idx = anchor_idx.downto(0).find do |i|
+    lines[i] =~ /^\s*-?\s*type:/ && lines[i].to_s.index("type:")
+  end
+  return false unless type_idx && (anchor_idx - type_idx) < 12
+
+  indent = lines[anchor_idx][/^\s*/]
   lines.insert(type_idx + 1, "#{indent}weight: #{value}    # fontist/fontist#575: #{comment}")
   File.write(path, lines.join("\n") + "\n")
   stats[:declared] += 1
@@ -116,24 +126,35 @@ weights_files.each do |wf|
 
   yaml = YAML.safe_load_file(formula_path, permitted_classes: [Date])
   styles = {}
+  styles_by_font = {}
   (yaml["fonts"] || []).each do |family|
     (family["styles"] || []).each do |style|
       ps = style["post_script_name"]
-      styles[ps] = style if ps
+      if ps
+        styles[ps] = style
+      elsif style["font"]
+        # Legacy top-level formulas (adobe_reader_*.yml etc.) declare only
+        # font: filenames — reachable through the dataset font_file fallback.
+        styles_by_font[style["font"]] = style
+      end
     end
   end
 
   # Effective weight per style, used for the Regular-less family report.
-  os2_by_ps = {}
+  # Keyed by post_script_name and (for filename-matched styles) font filename.
+  os2_by_key = {}
   data["faces"].each do |face|
-    os2_by_ps[face["ps_name"]] = face["weight_class"]
+    os2_by_key[face["ps_name"]] = face["weight_class"]
+    os2_by_key[face["font_file"]] = face["weight_class"] if face["font_file"]
   end
   effective = {}
-  styles.each do |ps, style|
-    effective[ps] = effective_weight(style, os2_by_ps[ps])
-  end
+  (styles.each_with_object({}) { |(ps, style), h| h[ps] = style })
+    .merge(styles_by_font)
+    .each do |key, style|
+      effective[key] = effective_weight(style, os2_by_key[key])
+    end
 
-  if regular_less?(styles, effective)
+  if regular_less?(styles.merge(styles_by_font), effective)
     rel = data["formula_path"]
     family = (yaml["fonts"] || []).map { |f| f["name"] }.join(", ")
     reports[:"Regular-less family (needs per-family judgment)"] << "#{rel} — #{family}"
@@ -143,7 +164,7 @@ weights_files.each do |wf|
   edits = []
   data["faces"].each do |face|
     ps = face["ps_name"]
-    style = styles[ps]
+    style = styles[ps] || styles_by_font[face["font_file"]]
     unless style
       stats[:unmatched_ps] += 1
       reports["face without matching formula style"] << "#{data['formula_path']} — #{ps}"
@@ -180,22 +201,22 @@ weights_files.each do |wf|
       if os2 == canonical
         stats[:self_resolving] += 1
       elsif canonical >= 700
-        edits << [ps, canonical, "legacy file ships usWeightClass=#{os2}"]
+        edits << [style, canonical, "legacy file ships usWeightClass=#{os2}"]
       else
         stats[:lighter_mismatch_reported] += 1
         reports["canonical #{canonical}-class style ships OS/2 #{os2} (left to Tier 1)"] <<
           "#{data['formula_path']} — #{ps} (#{type})"
       end
     else
-      edits << [ps, os2, "vendor style name, OS/2 value recorded"]
+      edits << [style, os2, "vendor style name, OS/2 value recorded"]
     end
   end
 
   next if edits.empty?
 
   unless options[:dry_run]
-    edits.each do |ps, value, comment|
-      insert_weight(formula_path, ps, value, comment, stats)
+    edits.each do |style, value, comment|
+      insert_weight(formula_path, style, value, comment, stats)
     end
   else
     stats[:declared] += edits.size
