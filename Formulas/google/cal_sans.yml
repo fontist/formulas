@@ -4,6 +4,22 @@ schema_version: 5
 description: Cal Sans font family
 homepage: https://fonts.google.com/specimen/Cal+Sans
 resources:
+  ttf_variable:
+    source: google
+    family: Cal Sans
+    files:
+    - https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/calsans/CalSans[GEOM,SHRP,YTAS,opsz,wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/calsans/CalSans-Italic[GEOM,SHRP,YTAS,opsz,wght].ttf
+    urls:
+    - https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/calsans/CalSans[GEOM,SHRP,YTAS,opsz,wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/38f49ace70adb7c6cfa5953562eba3fd59a01cb7/ofl/calsans/CalSans-Italic[GEOM,SHRP,YTAS,opsz,wght].ttf
+    format: ttf
+    variable_axes:
+    - GEOM
+    - SHRP
+    - YTAS
+    - opsz
+    - wght
   ttf_static:
     source: google
     family: Cal Sans
@@ -32,15 +48,49 @@ fonts:
     font: CalSans-Regular.ttf
     description: 'This Font Software is licensed under the SIL Open Font License,
       Version 1.1. This license is available with a FAQ at: https://openfontlicense.org'
+    weight: 400
     source_font: fdN99sWUv3gWqXxqqSBbvloE4LZx.ttf
     formats:
     - ttf
     - woff2
     variable_font: false
+    source_resource: ttf_static
+  - family_name: Cal Sans
+    type: Regular
+    full_name: Cal Sans Regular
+    post_script_name: CalSans-Regular
+    copyright: Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/sans)
+    font: CalSans[GEOM,SHRP,YTAS,opsz,wght].ttf
+    formats:
+    - ttf
+    variable_font: true
+    variable_axes:
+    - GEOM
+    - SHRP
+    - YTAS
+    - opsz
+    - wght
+    source_resource: ttf_variable
+  - family_name: Cal Sans
+    type: Italic
+    full_name: Cal Sans Italic
+    post_script_name: CalSans-Italic
+    copyright: Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/sans)
+    font: CalSans-Italic[GEOM,SHRP,YTAS,opsz,wght].ttf
+    formats:
+    - ttf
+    variable_font: true
+    variable_axes:
+    - GEOM
+    - SHRP
+    - YTAS
+    - opsz
+    - wght
+    source_resource: ttf_variable
 extract: {}
 copyright: Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/font)
 license_url: https://scripts.sil.org/OFL
-license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/font)\n\nThis
+license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/sans)\n\nThis
   Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license
   is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL
   OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe
@@ -92,7 +142,7 @@ license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom
   ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL\nDAMAGES, WHETHER IN
   AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF THE USE OR INABILITY
   TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"
-open_license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/font)\n\nThis
+open_license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/calcom/sans)\n\nThis
   Font Software is licensed under the SIL Open Font License, Version 1.1.\nThis license
   is copied below, and is also available with a FAQ at:\nhttps://openfontlicense.org\n\n\n-----------------------------------------------------------\nSIL
   OPEN FONT LICENSE Version 1.1 - 26 February 2007\n-----------------------------------------------------------\n\nPREAMBLE\nThe
@@ -146,7 +196,7 @@ open_license: "Copyright 2021 The Cal Sans Project Authors (https://github.com/c
   TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"
 import_source:
   type: google
-  commit_id: 06bfe0d62a98375cb09c942fa18e68bd32cff057
+  commit_id: 38f49ace70adb7c6cfa5953562eba3fd59a01cb7
   api_version: v1
   last_modified: '2025-06-09'
   family_id: cal_sans
