@@ -392,6 +392,12 @@ jobs:
     name: Render Reports
     runs-on: ubuntu-latest
     needs: [tier1-validation, tier2-installation, tier2-full-scan]
+    # Surface all_passed to needs.render-reports.outputs.*: without this job
+    # output mapping the value is always empty — the report job then ran even
+    # on all-green runs (crashing on the missing issue-body artifact) and the
+    # close-on-success job never fired.
+    outputs:
+      all_passed: ${{ steps.render.outputs.all_passed }}
     # Skip on triggers where no tier ran (e.g. path-filtered pushes touching
     # only this workflow) — with every need skipped there are no artifacts
     # and the render step would fail on the missing health.json.
