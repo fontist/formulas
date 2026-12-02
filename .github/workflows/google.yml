@@ -105,16 +105,30 @@ jobs:
             echo "### ℹ️ No formula changes" >> $GITHUB_STEP_SUMMARY
           fi
 
-      - uses: EndBug/add-and-commit@v7
-        # Smoke runs (--font-name) regenerate a single formula — never commit
-        # a partial corpus.
+      # v5 requires a PR's status checks (cla/ribose) — a direct push is
+      # refused for every token (GH006), so imports land as a PR that
+      # auto-merges once checks pass. Smoke runs never open a PR (a partial
+      # corpus must not land).
+      - uses: peter-evans/create-pull-request@v7
         if: steps.check-changes.outputs.has_changes == 'true' && inputs.font_name == ''
+        id: create-pr
         with:
-          # The default GITHUB_TOKEN cannot push to the protected v5 branch (GH006).
-          github_token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
-          add: Formulas/google
-          default_author: github_actions
-          message: 'chore(formulas): update Google Fonts'
+          token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
+          add-paths: Formulas/google
+          commit-message: 'chore(formulas): update Google Fonts'
+          title: 'chore(formulas): update Google Fonts'
+          body-path: import-output.log
+          branch: import/google
+          delete-branch: true
+
+      - name: Enable auto-merge
+        if: steps.create-pr.outputs.pull-request-operation == 'created'
+        env:
+          GH_TOKEN: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
+        run: |
+          gh pr merge "${{ steps.create-pr.outputs.pull-request-number }}" \
+            --auto --rebase \
+            || echo "::warning::auto-merge not permitted on this repo — PR awaits manual merge"
 
       - name: Create issue on repeated failures
         if: failure() && github.event_name == 'schedule'
