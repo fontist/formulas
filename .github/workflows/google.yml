@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '0 0 * * *'
   workflow_dispatch:
+    inputs:
+      font_name:
+        description: 'Import a single font family by name (smoke run; empty = full import)'
+        required: false
+        default: ''
 
 jobs:
   import:
@@ -50,10 +55,20 @@ jobs:
         env:
           GOOGLE_FONTS_API_KEY: ${{ secrets.FONTIST_CI_GOOGLE_FONTS_API_KEY }}
         run: |
+          # --force: the importer skips families whose formula already exists
+          # (⊝ Skipped (already exists)) — without it the daily run never
+          # regenerates the committed corpus, so importer improvements (e.g.
+          # the weight emission of fontist#576) never reach existing files.
+          FONT_NAME_ARG=""
+          if [ -n "${{ inputs.font_name }}" ]; then
+            FONT_NAME_ARG="--font-name ${{ inputs.font_name }}"
+          fi
           bundle exec fontist import google \
             --source-path ~/.fontist/google/fonts \
             --output-path Formulas/google \
             --schema-version 5 \
+            --force \
+            $FONT_NAME_ARG \
             -v 2>&1 | tee import-output.log
           echo "exit_code=${PIPESTATUS[0]}" >> $GITHUB_OUTPUT
 
@@ -63,6 +78,16 @@ jobs:
         with:
           name: google-import-logs-${{ github.run_id }}
           path: import-output.log
+          retention-days: 7
+
+      - name: Upload generated formula (smoke runs)
+        if: always() && inputs.font_name != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-formula
+          path: |
+            Formulas/google/*.yml
+            import-output.log
           retention-days: 7
 
       - name: Check for formula changes
@@ -81,7 +106,9 @@ jobs:
           fi
 
       - uses: EndBug/add-and-commit@v7
-        if: steps.check-changes.outputs.has_changes == 'true'
+        # Smoke runs (--font-name) regenerate a single formula — never commit
+        # a partial corpus.
+        if: steps.check-changes.outputs.has_changes == 'true' && inputs.font_name == ''
         with:
           add: Formulas/google
           default_author: github_actions
