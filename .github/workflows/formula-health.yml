@@ -56,8 +56,10 @@ jobs:
   tier1-validation:
     name: Tier 1 - Schema & URL Validation
     runs-on: ubuntu-latest
-    # Run daily at 6am UTC, or when manually triggered
+    # Run on every v5 push (fast schema check on the changed corpus), daily
+    # at 6am UTC, or when manually triggered
     if: |
+      github.event_name == 'push' ||
       (github.event_name == 'schedule' &&
        github.event.schedule == '0 6 * * *') ||
       (github.event_name == 'workflow_dispatch' &&
@@ -390,7 +392,12 @@ jobs:
     name: Render Reports
     runs-on: ubuntu-latest
     needs: [tier1-validation, tier2-installation, tier2-full-scan]
-    if: always()
+    # Skip on triggers where no tier ran (e.g. path-filtered pushes touching
+    # only this workflow) — with every need skipped there are no artifacts
+    # and the render step would fail on the missing health.json.
+    if: always() && (needs.tier1-validation.result != 'skipped' ||
+        needs.tier2-installation.result != 'skipped' ||
+        needs.tier2-full-scan.result != 'skipped')
 
     steps:
       - uses: actions/checkout@v4
