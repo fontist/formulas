@@ -110,6 +110,8 @@ jobs:
         # a partial corpus.
         if: steps.check-changes.outputs.has_changes == 'true' && inputs.font_name == ''
         with:
+          # The default GITHUB_TOKEN cannot push to the protected v5 branch (GH006).
+          github_token: ${{ secrets.FONTIST_CI_PAT_TOKEN }}
           add: Formulas/google
           default_author: github_actions
           message: 'chore(formulas): update Google Fonts'
