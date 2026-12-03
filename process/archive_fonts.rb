@@ -172,33 +172,6 @@ class ArchiveFontsCLI < Thor
     puts "Output: #{options[:output]}"
   end
 
-  private
-
-  def append_jsonl(result)
-    return unless options[:json_output]
-
-    FileUtils.mkdir_p(File.dirname(options[:json_output]))
-    File.open(options[:json_output], "a") { |f| f.puts(JSON.generate(result)) }
-  end
-
-  def build_url_to_formula_map
-    map = {}
-    Dir.glob(File.join(options[:formula_dir] || "Formulas", "**/*.yml")).each do |path|
-      content = YAML.load_file(path) rescue next
-      next unless content.is_a?(Hash) && content["resources"]
-
-      content["resources"].each_value do |res|
-        next unless res.is_a?(Hash) && res["urls"]
-
-        res["urls"].each do |url|
-          map[url] ||= []
-          map[url] << path unless map[url].include?(path)
-        end
-      end
-    end
-    map
-  end
-
   desc "check", "Check archival status of URLs"
   option :formula_dir, type: :string, default: "Formulas"
   option :group, type: :string, desc: "Filter: manual, sil, macos"
@@ -322,6 +295,36 @@ class ArchiveFontsCLI < Thor
 
     require "json"
     puts JSON.generate({ "include" => chunks })
+  end
+
+  # `private` must stay BELOW every `desc`-declared command: Thor only
+  # dispatches publicly declared commands, so a command defined after it is
+  # silently dropped from the CLI (fontist/formulas#320).
+  private
+
+  def append_jsonl(result)
+    return unless options[:json_output]
+
+    FileUtils.mkdir_p(File.dirname(options[:json_output]))
+    File.open(options[:json_output], "a") { |f| f.puts(JSON.generate(result)) }
+  end
+
+  def build_url_to_formula_map
+    map = {}
+    Dir.glob(File.join(options[:formula_dir] || "Formulas", "**/*.yml")).each do |path|
+      content = YAML.load_file(path) rescue next
+      next unless content.is_a?(Hash) && content["resources"]
+
+      content["resources"].each_value do |res|
+        next unless res.is_a?(Hash) && res["urls"]
+
+        res["urls"].each do |url|
+          map[url] ||= []
+          map[url] << path unless map[url].include?(path)
+        end
+      end
+    end
+    map
   end
 
   def self.exit_on_failure?

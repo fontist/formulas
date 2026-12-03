@@ -120,6 +120,13 @@ jobs:
         with:
           ref: v5
 
+      # The report steps below run through `bundle exec` (341f6baa), which
+      # needs the bundle this job never installed. fontist/formulas#320
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
       - name: Download all chunk artifacts
         uses: actions/download-artifact@v4
         with:
