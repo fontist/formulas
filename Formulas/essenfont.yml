@@ -1,0 +1,49 @@
+---
+schema_version: 5
+name: Essenfont
+description: Universal Unicode 17 fallback font. One OpenType collection of plane-partitioned
+  faces, with outlines assembled from donor fonts.
+homepage: https://www.essenfont.org
+repository: https://github.com/essenfont/essenfont
+resources:
+  Essenfont-Regular.otc:
+    urls:
+    - https://github.com/essenfont/essenfont/releases/download/v0.6.2/Essenfont-Regular.otc
+    sha256: a3f20b098c49af2fd5b108aaa585f76f5dfb6813ccb4b44afded01437f949c28
+    file_size: 109857260
+    format: otc
+font_collections:
+- filename: Essenfont-Regular.otc
+  fonts:
+  - name: essenfont
+    styles:
+    - family_name: essenfont
+      type: Regular
+      full_name: essenfont Regular
+      post_script_name: essenfont-Regular
+      version: Version 0.6
+      copyright: OFL 1.1 + FSung-NC (CJK glyphs)
+      weight: 400
+      formats:
+      - otc
+spdx_license: OFL-1.1-no-RFN AND LicenseRef-FSung-NC
+license_url: https://github.com/essenfont/essenfont/blob/main/references/input-fonts/ATTRIBUTIONS.md
+requires_license_agreement: |-
+  Essenfont is distributed under the SIL Open Font License 1.1, with one
+  exception. Its CJK ideographs are derived from Full-Sung (FSung) by
+  F.G. Wang, whose grant is not the OFL: it permits academic research,
+  educational work and personal reading, and prohibits any form of
+  commercial use. The FSung-derived glyphs may not be used in commercial
+  products without F.G. Wang's separate permission.
+
+  Full-Sung license statement (F.G. Wang):
+  現將此成果無條件分享出來，樂見學術研究、教育工作、個人閱讀這方面的運用，但請勿用做任何形式的商業營利行為。
+
+  Attribution record:
+  https://github.com/essenfont/essenfont/blob/main/references/input-fonts/ATTRIBUTIONS.md
+categories:
+  script:
+  - latin
+  - cjk
+  - other
+  variable: false
