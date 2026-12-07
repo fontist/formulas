@@ -15,6 +15,14 @@
 #     judgment, and fontist's Layer 1 lets the file value stand meanwhile)
 #   * canonical-named style whose OS/2 agrees → no declaration (self-resolves
 #     at lookup)
+#   * folded named-instance style (family_name "Nacelle SemiBold",
+#     preferred_family_name "Nacelle", preferred_type "SemiBold") → declare
+#     the weight its preferred_type names, although it self-resolves at
+#     lookup: the declaration is what selects the family for a weights
+#     request, and without it only the base family's Regular and Italic
+#     install (fontist/formulas#327). A cut that also differs in width or
+#     optical size ("Condensed Bold", "08 Regular") names no weight and
+#     falls through to the rules above
 #   * style names with no weight token at all (bare Italic/Oblique) → no
 #     declaration (self-resolvers)
 #   * nonstandard vendor style names (Book, Plain, Demi, Chancery, …) →
@@ -69,6 +77,23 @@ end
 
 def italic_only?(type)
   %w[Italic Oblique].any? { |w| type.to_s.include?(w) } && weight_token(type).nil?
+end
+
+# The RIBBI scheme folds a weight it cannot name as a subfamily into the
+# family name, so the style's own type reads "Regular" and its true weight
+# survives only in the typographic pair (fontist/formulas#327).
+def folded_named_instance?(style)
+  preferred = style["preferred_family_name"]
+  !preferred.nil? && !preferred.casecmp?(style["family_name"].to_s)
+end
+
+# The weight a folded style's preferred_type names, when it names a weight
+# and nothing else ("SemiBold", "Black Italic" → 600, 900); nil for a cut
+# that also differs in width or optical size ("Condensed Bold", "08 Regular").
+def preferred_weight(style)
+  words = style["preferred_type"].to_s.downcase.split
+  words.reject! { |w| %w[italic oblique].include?(w) }
+  CANONICAL[words.join]
 end
 
 def regular_less?(styles, effective)
@@ -186,6 +211,19 @@ weights_files.each do |wf|
     if os2.nil?
       stats[:no_os2] += 1
       reports["no OS/2 weight readable"] << "#{data['formula_path']} — #{ps}"
+      next
+    end
+
+    folded_weight = folded_named_instance?(style) ? preferred_weight(style) : nil
+    if folded_weight
+      if os2 == folded_weight || folded_weight >= 700
+        edits << [style, folded_weight,
+                  "named-instance family carries its preferred_type weight (fontist/formulas#327)"]
+      else
+        stats[:lighter_mismatch_reported] += 1
+        reports["folded named-instance style ships OS/2 #{os2} for preferred_type #{folded_weight} (left to Tier 1)"] <<
+          "#{data['formula_path']} — #{ps} (#{style['preferred_type']})"
+      end
       next
     end
 
