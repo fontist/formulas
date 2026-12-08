@@ -97,6 +97,9 @@ jobs:
       - name: Schema validation
         run: ruby .github/scripts/validate_schema.rb --directory Formulas
 
+      - name: Weights validation
+        run: ruby .github/scripts/validate_weights.rb --directory Formulas
+
       - name: Upload sync report
         if: always()
         uses: actions/upload-artifact@v4
