@@ -94,6 +94,14 @@ jobs:
             echo "schema_passed=true" >> $GITHUB_OUTPUT
           fi
 
+      - name: Weights Validation
+        id: weights
+        run: |
+          mkdir -p results
+          ruby .github/scripts/validate_weights.rb \
+            --directory Formulas \
+            --json-output results/weights.json
+
       - name: URL Accessibility Check (Google fonts sample)
         id: urls
         run: |

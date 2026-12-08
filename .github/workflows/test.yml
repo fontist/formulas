@@ -113,6 +113,13 @@ jobs:
             --only "${{ steps.changed.outputs.only }}" \
             --json-output results/schema.json
 
+      - name: Weights validation
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          ruby .github/scripts/validate_weights.rb \
+            --only "${{ steps.changed.outputs.only }}" \
+            --json-output results/weights.json
+
       - name: URL accessibility check
         if: steps.changed.outputs.skip != 'true'
         continue-on-error: true
