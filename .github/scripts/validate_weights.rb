@@ -6,10 +6,16 @@
 # Fontist resolves a cut's declaration by [family_name, type]
 # (fontist/fontist#603): two styles of one formula that share the key would
 # let whichever comes last answer for both, silently, so the same family and
-# type may not declare two weights. Single-weight vendor families and folded
-# named-instance families state their own weight per style and are checked by
-# the same rule; a base family's Regular stating its file's true OS/2 value
-# is honest data and is not policed here.
+# type may not declare two weights within one formula. The same family and
+# type may not declare different weights in two different formulas either:
+# a weights request reads the declarations of the formula at the family's
+# key while the located cuts come from every formula that ships the family,
+# so a stale or mis-synced sibling (the legacy Lato formula declaring its
+# Regular 100, the Hairline file's value) overrides the real one. A
+# single-weight vendor family or a folded named-instance family states its
+# own weight per style and is checked by the same rules; a base family's
+# Regular stating its file's true OS/2 value is honest data and is not
+# policed here.
 #
 # Usage: ruby .github/scripts/validate_weights.rb [--directory Formulas] [--only PATHS] [--json-output FILE]
 
@@ -39,13 +45,16 @@ class ValidateWeights
 
     @directory ||= "Formulas"
     @errors = []
+    @warnings = []
     @total = 0
+    @corpus = Hash.new { |h, k| h[k] = {} }
     @started_at = Time.now.utc
   end
 
   def call
     paths = @only || Dir.glob(File.join(@directory, "**", "*.yml")).sort
     paths.each { |path| validate(path) }
+    check_corpus unless @only
 
     report
     write_json_results if @json_output
@@ -67,6 +76,7 @@ class ValidateWeights
         key = [style["family_name"].to_s.downcase, style["type"].to_s.downcase]
         label = style["post_script_name"] || style["font"] || family["name"]
         declarations[key] << [label, style["weight"].to_i]
+        @corpus[key][path] = style["weight"].to_i
       end
     end
 
@@ -83,6 +93,20 @@ class ValidateWeights
     @errors << { file: path, message: "unreadable YAML (#{e.message})" }
   end
 
+  def check_corpus
+    @corpus.each do |(family_name, type), by_formula|
+      next if by_formula.values.uniq.size == 1
+
+      listed = by_formula.sort.map { |path, weight| "#{path}=#{weight}" }.join(", ")
+      @warnings << { file: by_formula.keys.sort.first, message:
+        "[#{family_name}, #{type}] declares different weights in different " \
+        "formulas (#{listed}); a weights request reads the declarations of " \
+        "the formula at the family's key while the located cuts come from " \
+        "every formula that ships the family, so the siblings cannot agree " \
+        "to disagree" }
+    end
+  end
+
   def report
     puts "Formulas with weights checked: #{@total}"
     if @errors.empty?
@@ -90,6 +114,10 @@ class ValidateWeights
     else
       puts "\n#{@errors.size} weight declaration problem(s):"
       @errors.sort_by { |e| e[:file].to_s }.each { |e| puts "  #{e[:file]}: #{e[:message]}" }
+    end
+    unless @warnings.empty?
+      puts "\n#{@warnings.size} cross-formula weight disagreement(s) (reported, not failing):"
+      @warnings.sort_by { |w| [w[:file].to_s, w[:message]] }.each { |w| puts "  #{w[:file]}: #{w[:message]}" }
     end
   end
 
@@ -112,11 +140,18 @@ class ValidateWeights
         "total" => @total,
         "passed" => @total - @errors.size,
         "failed" => @errors.size,
-        "warnings" => 0,
+        "warnings" => @warnings.size,
         "skipped" => 0,
       },
       "failures" => failures,
-      "warnings" => [],
+      "warnings" => @warnings.map do |w|
+        {
+          "formula" => File.basename(w[:file], ".yml"),
+          "formula_path" => w[:file],
+          "message" => w[:message],
+          "severity" => "warning",
+        }
+      end,
     ))
   end
 end

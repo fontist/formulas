@@ -254,7 +254,15 @@ weights_files.each do |wf|
 
   unless options[:dry_run]
     edits.each do |style, value, comment|
-      insert_weight(formula_path, style, value, comment, stats)
+      # Several faces of one archive share a post_script_name and resolve to
+      # the same style; once one face has written the declaration the style
+      # must read as declared, or every following face stacks another
+      # identical `weight:` line onto the block (the stacked Lato lines).
+      next if style["weight"]
+
+      next unless insert_weight(formula_path, style, value, comment, stats)
+
+      style["weight"] = value
     end
   else
     stats[:declared] += edits.size
