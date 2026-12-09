@@ -1,0 +1,60 @@
+name: New font formula request
+description: Ask for a font family to be packaged as a Fontist formula
+labels: ["new-formula"]
+body:
+  - type: input
+    id: family
+    attributes:
+      label: Family name
+      description: The family name as the fonts declare it (name ID 1 / 16)
+      placeholder: e.g. Nacelle
+    validations:
+      required: true
+  - type: input
+    id: upstream
+    attributes:
+      label: Authoritative source URL
+      description: The upstream release or vendor page the files come from
+    validations:
+      required: true
+  - type: textarea
+    id: mirrors
+    attributes:
+      label: Mirrors
+      description: Alternative download locations serving the same bytes, with hashes if known
+  - type: dropdown
+    id: license
+    attributes:
+      label: License
+      options:
+        - SIL Open Font License
+        - Creative Commons
+        - MIT / BSD / Apache-2.0
+        - Other open license
+        - Proprietary (private corpus)
+        - Not verified yet
+    validations:
+      required: true
+  - type: input
+    id: license-url
+    attributes:
+      label: License URL or file
+  - type: textarea
+    id: restrictions
+    attributes:
+      label: Restrictions
+      description: Platform restrictions, installation restrictions, redistribution terms — leave empty for unrestricted open fonts
+  - type: textarea
+    id: styles
+    attributes:
+      label: Styles
+      description: The cuts the family ships (weights, italics), if known
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Contributor checklist
+      options:
+        - label: The source is the upstream project's own release, or its mirrors are verified identical
+        - label: The license permits redistribution
+        - label: The resource pins a tag or commit, not a rolling branch or nightly
+        - label: Proprietary fonts are destined for the private corpus, not this repository
