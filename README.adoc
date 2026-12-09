@@ -198,3 +198,9 @@ See link:CONTRIBUTING.adoc[CONTRIBUTING.adoc] for the contributor checklist —
 authoritative sources and mirrors, hash pinning, licenses, weight
 declarations and the validation commands — and the
 "New font formula request" issue template that carries the same checks.
+
+== Formula schema
+
+The v5 formula model is machine-readable:
+link:schema/formula-v5.schema.json[schema/formula-v5.schema.json]
+(JSON Schema draft 2020-12), validated against the corpus in CI.
