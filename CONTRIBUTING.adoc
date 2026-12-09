@@ -1,0 +1,97 @@
+= Contributing a font formula
+
+This guide walks a new font formula from candidate source to merged PR.
+The checks below are the ones review and CI apply; preparing them up
+front is what makes a formula merge quickly.
+
+== Before you start
+
+* Check the formula does not already exist:
+  `fontist status "Family Name"` searches the installed corpus, and the
+  `Formulas/` tree is the source of truth.
+* Check the font is openly licensed and redistributable. Proprietary
+  fonts go to the private corpus, not this repository.
+
+== Sourcing: authoritative, mirrored, hash-pinned
+
+. **Authoritative source.** Download from the upstream project's own
+   release (GitHub/GitLab releases, the vendor's site). If no
+   authoritative source exists, verify every mirror is legitimate before
+   using it — the font bytes must be identical across mirrors.
+. **Pin what you fetched.** Every resource declares its `sha256` and
+   `file_size`; compute them from the files you actually downloaded:
++
+[source,sh]
+----
+shasum -a 256 the-fonts.zip
+stat -f %z the-fonts.zip   # GNU: stat -c %s
+----
+. **Avoid rolling sources.** A URL that changes under your feet
+   (`archive/refs/heads/main.zip`, an untagged `nightly` asset) will
+   break the corpus test when upstream moves. Pin a tag or a commit
+   archive; when only a rolling source exists, note it in the PR and
+   expect the checksum to drift — that is a known cost
+   (fontist/formulas#127 documents the api.github.com pattern for
+   authenticated release assets).
+. **Reconsider dead hosts.** Check the URL scheme against what the
+   host still serves — Bitbucket retired its downloads endpoint
+   (fontist/formulas#338 is the migration example).
+
+== Metadata
+
+The v5 schema requires per style: `family_name`, `type`, and `font`
+(the file inside the resource), plus the identity fields reviewers
+read: `full_name`, `post_script_name`, `version`, `copyright`. Extract
+them from the real files, not from the vendor's web page — the corpus
+test installs your formula and compares what it ships.
+
+Preferred (typographic) names come from the files' name IDs 16/17. When
+a weight the RIBBI scheme cannot name as a subfamily is folded into the
+family name ("Nacelle SemiBold" / "Regular"), the style's true weight
+survives only in `preferred_type`.
+
+== Weights
+
+Declare `weight:` on a style when the file's OS/2 disagrees with the
+canonical CSS number of its name (Bold-class legacy files), when the
+name is a vendor invention ("Book", "Retina"), or when the style is a
+folded named-instance family ("Nacelle SemiBold" → 600) — the
+declaration is what selects the family for a weights request
+(fontist/formulas#327). A width-combining name ("Condensed Light") is
+not a weight; leave it undeclared. The weight-sync workflow verifies
+declarations against the archive's OS/2 values weekly; it never rewrites
+what a formula declares.
+
+== Licensing
+
+* Include the license: the formula carries `license_url` (and
+  `open_license` with its SPDX identifier; SIL OFL fonts keep the license
+  text beside the files, and the formula references it).
+* Openly licensed (SIL OFL, CC, MIT, Apache-2.0): done.
+* Fonts distributed through an openly-licensed Linux distribution may
+  point at the distribution's packaging as the license evidence.
+* Proprietary: check platform restrictions (Windows/macOS-only
+  installers), installation restrictions (trial, product-locked), and
+  redistribution terms. Anything beyond "install on this machine" belongs
+  in the private corpus.
+
+== Validation before you open the PR
+
+[source,sh]
+----
+ruby .github/scripts/validate_schema.rb --directory Formulas
+ruby .github/scripts/check_urls.rb --directory Formulas
+bundle exec rake install   # installs every changed formula
+----
+
+CI runs `formula-checks` (schema + URL reachability + checksums) and the
+corpus `test` (every formula's resource downloads and hashes match).
+v5 requires changes to land through pull requests; direct pushes to
+`v5` are rejected.
+
+== Opening the PR
+
+Use the "New font formula" issue template for the request itself, and
+reference the issue from the PR (`Closes #N`). The PR body should name
+the upstream source you pinned and any license decisions a reviewer
+must confirm.
