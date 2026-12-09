@@ -237,7 +237,7 @@ weights_files.each do |wf|
       expected = effective_weight(style, os2)
       if declared != expected
         reports["existing weight disagrees with computed decision"] <<
-          "#{data['formula_path']} — #{ps}: declared #{declared}, computed #{expected}"
+          "#{data['formula_path']} — #{face['ps_name']}: declared #{declared}, computed #{expected}"
       end
       stats[:kept] += 1
       next
@@ -278,7 +278,7 @@ weights_files.each do |wf|
       else
         stats[:lighter_mismatch_reported] += 1
         reports["canonical #{canonical}-class style ships OS/2 #{os2} (left to Tier 1)"] <<
-          "#{data['formula_path']} — #{ps} (#{type})"
+          "#{data['formula_path']} — #{face['ps_name']} (#{type})"
       end
     else
       edits << [style, os2, "vendor style name, OS/2 value recorded"]
