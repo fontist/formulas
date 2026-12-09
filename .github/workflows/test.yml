@@ -113,6 +113,16 @@ jobs:
             --only "${{ steps.changed.outputs.only }}" \
             --json-output results/schema.json
 
+      - name: JSON Schema validation
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          mkdir -p results
+          pip install jsonschema pyyaml --quiet
+          python3 .github/scripts/validate_json_schema.py \
+            --directory Formulas \
+            --schema schema/formula-v5.schema.json \
+            --json-output results/json-schema.json
+
       - name: Weights validation
         if: steps.changed.outputs.skip != 'true'
         run: |

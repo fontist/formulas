@@ -95,3 +95,32 @@ Use the "New font formula" issue template for the request itself, and
 reference the issue from the PR (`Closes #N`). The PR body should name
 the upstream source you pinned and any license decisions a reviewer
 must confirm.
+
+== GitHub release sources
+
+Formulas may point at plain release URLs
+(`https://github.com/OWNER/REPO/releases/download/TAG/ASSET`): fontist
+resolves them through the GitHub API at download time and follows the
+asset's real download location, so the URL in the formula stays stable
+across release-machinery changes. For private repositories — or when
+the API rate limit bites — set `GITHUB_TOKEN` in the environment and
+the same resolution authenticates (the api.github.com pattern of
+fontist/formulas#127, as implemented in `Utils::GitHubClient`). Private
+formula repositories themselves clone through git credentials; see
+`fontist repo setup`.
+
+== The machine-readable schema
+
+`schema/formula-v5.schema.json` is the v5 formula model as a JSON
+Schema (draft 2020-12) — the field reference the language faces
+(fontist-rs, fontist-py, fontist-ts) and the editors consume. It is
+validated against the whole corpus in CI:
+
+[source,sh]
+----
+python3 .github/scripts/validate_json_schema.py \
+  --directory Formulas --schema schema/formula-v5.schema.json
+----
+
+The Ruby `validate_schema.rb` enforces the structural contract; the
+JSON Schema must accept everything that script accepts.
