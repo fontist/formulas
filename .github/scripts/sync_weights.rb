@@ -96,10 +96,6 @@ def preferred_weight(style)
   CANONICAL[words.join]
 end
 
-def regular_less?(styles, effective)
-  styles.all? { |ps, _| effective[ps] != 400 }
-end
-
 def effective_weight(style, os2)
   declared = style["weight"]
   return declared.to_i unless declared.nil?
@@ -111,14 +107,18 @@ def effective_weight(style, os2)
   os2
 end
 
-# Anchors the insertion on the style's post_script_name line, falling back
-# to its font: line for styles that declare no PostScript name.
+# Anchors the insertion on the style's own block: its font line when the
+# style declares one — PostScript names repeat across a variable file and
+# its static instance and across per-format entries, so a PostScript-name
+# anchor would answer for the wrong occurrence — else its post_script_name
+# line. The weight goes under the block's type line, however far the
+# block's description pushes the anchor away.
 def insert_weight(path, style, value, comment, stats)
   lines = File.readlines(path, chomp: true)
-  if style["post_script_name"]
-    anchor_re = /^\s*post_script_name:\s*#{Regexp.escape(style["post_script_name"])}\s*$/
-  elsif style["font"]
+  if style["font"]
     anchor_re = /^\s*font:\s*#{Regexp.escape(style["font"])}\s*$/
+  elsif style["post_script_name"]
+    anchor_re = /^\s*post_script_name:\s*#{Regexp.escape(style["post_script_name"])}\s*$/
   else
     return false
   end
@@ -126,16 +126,66 @@ def insert_weight(path, style, value, comment, stats)
   anchor_idx = lines.index { |l| l =~ anchor_re }
   return false unless anchor_idx
 
-  type_idx = anchor_idx.downto(0).find do |i|
-    lines[i] =~ /^\s*-?\s*type:/ && lines[i].to_s.index("type:")
-  end
-  return false unless type_idx && (anchor_idx - type_idx) < 12
+  block_start = anchor_idx.downto(0).find { |i| lines[i] =~ /^\s*-\s/ }
+  return false unless block_start
+
+  type_idx = (block_start..anchor_idx).find { |i| lines[i] =~ /^\s*-?\s*type:/ }
+  return false unless type_idx
 
   indent = lines[anchor_idx][/^\s*/]
   lines.insert(type_idx + 1, "#{indent}weight: #{value}    # fontist/fontist#575: #{comment}")
   File.write(path, lines.join("\n") + "\n")
   stats[:declared] += 1
   true
+end
+
+# A style is identified by its PostScript name and its font filename:
+# importer output can carry several styles under one PostScript name (the
+# variable file and its static instance, or one entry per format), and a
+# PostScript-name join alone would answer for the wrong occurrence.
+def load_style_registry(yaml)
+  by_key = {}
+  by_font = {}
+  by_ps = Hash.new { |h, k| h[k] = [] }
+  (yaml["fonts"] || []).each do |family|
+    (family["styles"] || []).each do |style|
+      ps = style["post_script_name"]
+      if ps
+        by_key[[ps, style["font"]]] = style
+        by_ps[ps] << style
+      elsif style["font"]
+        # Legacy top-level formulas (adobe_reader_*.yml etc.) declare only
+        # font: filenames — reachable through the dataset font_file fallback.
+        by_font[style["font"]] = style
+      end
+    end
+  end
+  { by_key: by_key, by_font: by_font, by_ps: by_ps,
+    all: by_key.values + by_font.values }
+end
+
+def style_for_face(face, registry)
+  ps = face["ps_name"]
+  font = face["font_file"]
+  return registry[:by_key][[ps, font]] if font && registry[:by_key].key?([ps, font])
+
+  return registry[:by_font][font] if font && registry[:by_font].key?(font)
+
+  registry[:by_ps][ps].first
+end
+
+def style_identity(style)
+  style["post_script_name"] ? [style["post_script_name"], style["font"]] : style["font"]
+end
+
+def os2_for_style(style, os2_by_key)
+  ps = style["post_script_name"]
+  font = style["font"]
+  return os2_by_key[[ps, font]] if ps && font && os2_by_key.key?([ps, font])
+
+  return os2_by_key[font] if font && os2_by_key.key?(font)
+
+  os2_by_key[ps] if ps
 end
 
 weights_files = Dir.glob(File.join(options[:weights_dir], "**", "*.json")).sort
@@ -150,36 +200,22 @@ weights_files.each do |wf|
   end
 
   yaml = YAML.safe_load_file(formula_path, permitted_classes: [Date])
-  styles = {}
-  styles_by_font = {}
-  (yaml["fonts"] || []).each do |family|
-    (family["styles"] || []).each do |style|
-      ps = style["post_script_name"]
-      if ps
-        styles[ps] = style
-      elsif style["font"]
-        # Legacy top-level formulas (adobe_reader_*.yml etc.) declare only
-        # font: filenames — reachable through the dataset font_file fallback.
-        styles_by_font[style["font"]] = style
-      end
-    end
-  end
+  registry = load_style_registry(yaml)
 
-  # Effective weight per style, used for the Regular-less family report.
-  # Keyed by post_script_name and (for filename-matched styles) font filename.
+  # OS/2 weight per style, reached by the same identity the face join uses:
+  # [post_script_name, font filename], the font filename, then the name.
   os2_by_key = {}
   data["faces"].each do |face|
-    os2_by_key[face["ps_name"]] = face["weight_class"]
+    os2_by_key[[face["ps_name"], face["font_file"]]] = face["weight_class"] if face["font_file"]
     os2_by_key[face["font_file"]] = face["weight_class"] if face["font_file"]
+    os2_by_key[face["ps_name"]] = face["weight_class"]
   end
   effective = {}
-  (styles.each_with_object({}) { |(ps, style), h| h[ps] = style })
-    .merge(styles_by_font)
-    .each do |key, style|
-      effective[key] = effective_weight(style, os2_by_key[key])
-    end
+  registry[:all].each do |style|
+    effective[style_identity(style)] = effective_weight(style, os2_for_style(style, os2_by_key))
+  end
 
-  if regular_less?(styles.merge(styles_by_font), effective)
+  if registry[:all].any? && registry[:all].all? { |s| effective[style_identity(s)] != 400 }
     rel = data["formula_path"]
     family = (yaml["fonts"] || []).map { |f| f["name"] }.join(", ")
     reports[:"Regular-less family (needs per-family judgment)"] << "#{rel} — #{family}"
@@ -188,11 +224,10 @@ weights_files.each do |wf|
 
   edits = []
   data["faces"].each do |face|
-    ps = face["ps_name"]
-    style = styles[ps] || styles_by_font[face["font_file"]]
+    style = style_for_face(face, registry)
     unless style
       stats[:unmatched_ps] += 1
-      reports["face without matching formula style"] << "#{data['formula_path']} — #{ps}"
+      reports["face without matching formula style"] << "#{data['formula_path']} — #{face['ps_name']}"
       next
     end
 
@@ -210,7 +245,7 @@ weights_files.each do |wf|
 
     if os2.nil?
       stats[:no_os2] += 1
-      reports["no OS/2 weight readable"] << "#{data['formula_path']} — #{ps}"
+      reports["no OS/2 weight readable"] << "#{data['formula_path']} — #{face['ps_name']}"
       next
     end
 
@@ -222,7 +257,7 @@ weights_files.each do |wf|
       else
         stats[:lighter_mismatch_reported] += 1
         reports["folded named-instance style ships OS/2 #{os2} for preferred_type #{folded_weight} (left to Tier 1)"] <<
-          "#{data['formula_path']} — #{ps} (#{style['preferred_type']})"
+          "#{data['formula_path']} — #{face['ps_name']} (#{style['preferred_type']})"
       end
       next
     end
