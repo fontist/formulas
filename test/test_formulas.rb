@@ -15,6 +15,10 @@ class TestFormulas
       opts.on("--platform PLATFORM", "Run formulas supported on PLATFORM") do |platform|
         @platform = platform
       end
+
+      opts.on("--shard SHARD", "Run a deterministic slice of the formula set, as K/N") do |shard|
+        @shard_index, @shard_count = shard.split("/").map(&:to_i)
+      end
     end.parse!
 
     @errors = []
@@ -69,7 +73,19 @@ class TestFormulas
 
       content = YAML.load_file(file)
       downloadable?(content) && match_platform?(content)
-    end
+    end.then { |paths| shard(paths) }
+  end
+
+  # A big import changes thousands of formulas, and one job downloading
+  # them all outgrows the six-hour runner limit; a deterministic sort and
+  # slice keeps every shard's set stable across reruns.
+  def shard(paths)
+    return paths unless @shard_count
+
+    size = (paths.size.to_f / @shard_count).ceil
+    return paths if size.zero?
+
+    paths.sort.each_slice(size).to_a[@shard_index - 1] || []
   end
 
   def downloadable?(content)

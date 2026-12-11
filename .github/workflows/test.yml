@@ -28,6 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, macos-latest, windows-latest ]
+        # A big import changes thousands of formulas; sharding keeps each
+        # leg inside the six-hour runner limit.
+        shard: [ "1/3", "2/3", "3/3" ]
     steps:
       - uses: actions/checkout@v4
 
@@ -50,13 +53,13 @@ jobs:
         run: bundle exec rspec
 
       - if: matrix.os == 'ubuntu-latest'
-        run: bundle exec ruby test/test_formulas.rb --every-platform --platform linux
+        run: bundle exec ruby test/test_formulas.rb --every-platform --platform linux --shard ${{ matrix.shard }}
 
       - if: matrix.os == 'macos-latest'
-        run: bundle exec ruby test/test_formulas.rb --platform macos
+        run: bundle exec ruby test/test_formulas.rb --platform macos --shard ${{ matrix.shard }}
 
       - if: matrix.os == 'windows-latest'
-        run: bundle exec ruby test/test_formulas.rb --platform windows
+        run: bundle exec ruby test/test_formulas.rb --platform windows --shard ${{ matrix.shard }}
 
   formula-checks:
     runs-on: ubuntu-latest
