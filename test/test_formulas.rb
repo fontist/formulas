@@ -83,6 +83,8 @@ class TestFormulas
     return paths unless @shard_count
 
     size = (paths.size.to_f / @shard_count).ceil
+    return paths if size.zero?
+
     paths.sort.each_slice(size).to_a[@shard_index - 1] || []
   end
 
