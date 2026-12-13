@@ -98,7 +98,10 @@ class ValidateWeights
       next if by_formula.values.uniq.size == 1
 
       listed = by_formula.sort.map { |path, weight| "#{path}=#{weight}" }.join(", ")
-      @warnings << { file: by_formula.keys.sort.first, message:
+      # fontist/formulas#347 aligned the corpus (the Google 250s were the
+      # served files' OS/2, recorded under the canonical named-instance
+      # weights); a disagreement is now a failure, not a warning.
+      @errors << { file: by_formula.keys.sort.first, message:
         "[#{family_name}, #{type}] declares different weights in different " \
         "formulas (#{listed}); a weights request reads the declarations of " \
         "the formula at the family's key while the located cuts come from " \
