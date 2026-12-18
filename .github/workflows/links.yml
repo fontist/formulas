@@ -19,7 +19,7 @@ permissions:
   contents: read
   pull-requests: write
 
-# Match docs.yml — VitePress config reads SITE_URL for og:url / canonical / sitemap.
+# Match docs.yml — Astro reads SITE_URL for canonical URLs and the sitemap.
 env:
   SITE_URL: https://www.fontist.org
 
@@ -59,7 +59,7 @@ jobs:
           fi
           echo "Site built successfully"
           ls -la dist/
-        working-directory: docs/.vitepress
+        working-directory: docs/dist
 
       - name: Link Checker
         uses: lycheeverse/lychee-action@v2
@@ -69,8 +69,8 @@ jobs:
             --verbose
             --no-progress
             --config lychee.toml
-            --root-dir ${{ github.workspace }}/docs/.vitepress/dist
-            '.vitepress/dist/**/*.html'
+            --root-dir ${{ github.workspace }}/docs/dist
+            'dist/**/*.html'
           fail: true
           output: link-check-results.md
           format: markdown
