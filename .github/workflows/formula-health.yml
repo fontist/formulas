@@ -335,7 +335,7 @@ jobs:
           # Extract failure count from results
           FAILURES=$(ruby -ryaml -e "
             data = YAML.load_file('${RESULTS_FILE}')
-            failures = data['failures'] || []
+            failures = data[:failures] || data['failures'] || []
             puts failures.size
           " 2>/dev/null || echo "unknown")
 
@@ -347,9 +347,9 @@ jobs:
             # Build failure list for summary
             ruby -ryaml -e "
               data = YAML.load_file('${RESULTS_FILE}')
-              failures = data['failures'] || []
-              successes = data['successes'] || []
-              skipped = data['skipped'] || []
+              failures = data[:failures] || data['failures'] || []
+              successes = data[:successes] || data['successes'] || []
+              skipped = data[:skipped] || data['skipped'] || []
               puts \"Successes: #{successes.size}\"
               puts \"Failures:  #{failures.size}\"
               puts \"Skipped:   #{skipped.size}\"
@@ -357,7 +357,7 @@ jobs:
               if failures.any?
                 puts 'FAILED FORMULAS:'
                 failures.each do |f|
-                  puts \"  - #{f['name']}: #{f['error'].to_s.split('\n').first[0..120]}\"
+                  puts \"  - #{f[:name] || f['name']}: #{(f[:error] || f['error']).to_s.split('\n').first[0..120]}\"
                 end
               end
             " 2>/dev/null | tee failure-report.txt
