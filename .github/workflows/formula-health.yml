@@ -481,7 +481,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: rendered-reports
-          path: reports/
+          # The artifact keeps the workspace paths (reports/ + results/);
+          # extract at the root so reports/issue-body.md lands where the
+          # report step reads it.
+          path: .
 
       - name: Check for repeated failures
         id: check
