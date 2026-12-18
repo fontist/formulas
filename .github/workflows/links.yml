@@ -59,7 +59,7 @@ jobs:
           fi
           echo "Site built successfully"
           ls -la dist/
-        working-directory: docs/dist
+        working-directory: docs
 
       - name: Link Checker
         uses: lycheeverse/lychee-action@v2
