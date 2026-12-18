@@ -84,7 +84,9 @@ jobs:
 
       - name: Archive chunk ${{ matrix.index }}
         env:
-          CHUNK_URLS: ${{ matrix.urls }}
+          # matrix.urls is a JSON array; toJson makes it a string for env
+          # (a raw sequence fails template evaluation: "A sequence was not expected").
+          CHUNK_URLS: ${{ toJson(matrix.urls) }}
         run: |
           if [ "${{ github.event.inputs.dry_run }}" == "true" ]; then
             DRY_RUN="--dry-run"

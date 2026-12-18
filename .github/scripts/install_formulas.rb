@@ -66,7 +66,7 @@ class InstallFormulas
     @platform ||= nil
     @every_platform ||= false
     @rotation_day = nil if @full
-    @rotation_day ||= calculate_rotation_day
+    @rotation_day ||= calculate_rotation_day unless @full
     @group ||= nil
     @sample_size ||= nil
     @continue_on_error ||= false
