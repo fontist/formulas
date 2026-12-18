@@ -54,7 +54,8 @@ class ValidateWeights
   def call
     paths = @only || Dir.glob(File.join(@directory, "**", "*.yml")).sort
     paths.each { |path| validate(path) }
-    check_corpus unless @only
+    load_corpus if @only
+    check_corpus(only: @only)
 
     report
     write_json_results if @json_output
@@ -62,6 +63,27 @@ class ValidateWeights
   end
 
   private
+
+  # With --only only the changed formulas are validated, but a cross-formula
+  # disagreement involves a sibling the change did not touch. Load every
+  # formula's declarations into the corpus so check_corpus can see them.
+  def load_corpus
+    Dir.glob(File.join(@directory, "**", "*.yml")).sort.each do |path|
+      yaml = YAML.safe_load_file(path, permitted_classes: [Date])
+      next unless yaml.is_a?(Hash)
+
+      (yaml["fonts"] || []).each do |family|
+        (family["styles"] || []).each do |style|
+          next if style["weight"].nil?
+
+          key = [style["family_name"].to_s.downcase, style["type"].to_s.downcase]
+          @corpus[key][path] = style["weight"].to_i
+        end
+      end
+    rescue Psych::Exception
+      next
+    end
+  end
 
   def validate(path)
     yaml = YAML.safe_load_file(path, permitted_classes: [Date])
@@ -93,9 +115,10 @@ class ValidateWeights
     @errors << { file: path, message: "unreadable YAML (#{e.message})" }
   end
 
-  def check_corpus
+  def check_corpus(only: nil)
     @corpus.each do |(family_name, type), by_formula|
       next if by_formula.values.uniq.size == 1
+      next if only && (by_formula.keys & only).empty?
 
       listed = by_formula.sort.map { |path, weight| "#{path}=#{weight}" }.join(", ")
       # fontist/formulas#347 aligned the corpus (the Google 250s were the
