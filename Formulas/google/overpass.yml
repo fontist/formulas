@@ -20,11 +20,11 @@ resources:
     source: google
     family: Overpass
     files:
-    - https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/overpass/Overpass[wght].ttf
-    - https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/overpass/Overpass-Italic[wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/overpass/Overpass[wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/overpass/Overpass-Italic[wght].ttf
     urls:
-    - https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/overpass/Overpass[wght].ttf
-    - https://raw.githubusercontent.com/google/fonts/ff5f6bca9517e1875f133deba6cc680c1212a936/ofl/overpass/Overpass-Italic[wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/overpass/Overpass[wght].ttf
+    - https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/overpass/Overpass-Italic[wght].ttf
     format: ttf
     variable_axes:
     - wght
@@ -126,7 +126,7 @@ fonts:
     preferred_type: Thin
     description: 'This Font Software is licensed under the SIL Open Font License,
       Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL'
-    weight: 100    # fontist/fontist#575: named-instance family carries its preferred_type weight (fontist/formulas#347)
+    weight: 250
     source_font: qFda35WCmI96Ajtm83upeyoaX6QPnlo6_PLrOZCLtce-og.ttf
     formats:
     - ttf
@@ -144,7 +144,7 @@ fonts:
     preferred_type: Thin Italic
     description: 'This Font Software is licensed under the SIL Open Font License,
       Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL'
-    weight: 100    # fontist/fontist#575: named-instance family carries its preferred_type weight (fontist/formulas#347)
+    weight: 250
     source_font: qFdU35WCmI96Ajtm81GgSdXCNs-VMF0vNLADe5qPl8Kuosgz.ttf
     formats:
     - ttf
@@ -164,7 +164,7 @@ fonts:
     preferred_type: ExtraLight
     description: 'This Font Software is licensed under the SIL Open Font License,
       Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL'
-    weight: 200    # fontist/fontist#575: named-instance family carries its preferred_type weight (fontist/formulas#347)
+    weight: 250
     source_font: qFda35WCmI96Ajtm83upeyoaX6QPnlo6fPPrOZCLtce-og.ttf
     formats:
     - ttf
@@ -182,7 +182,7 @@ fonts:
     preferred_type: ExtraLight Italic
     description: 'This Font Software is licensed under the SIL Open Font License,
       Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL'
-    weight: 200    # fontist/fontist#575: named-instance family carries its preferred_type weight (fontist/formulas#347)
+    weight: 250
     source_font: qFdU35WCmI96Ajtm81GgSdXCNs-VMF0vNLCDepqPl8Kuosgz.ttf
     formats:
     - ttf
@@ -578,7 +578,7 @@ open_license: "Copyright 2021 The Overpass Project Authors (https://github.com/R
   TO USE THE FONT SOFTWARE OR FROM\nOTHER DEALINGS IN THE FONT SOFTWARE.\n"
 import_source:
   type: google
-  commit_id: ff5f6bca9517e1875f133deba6cc680c1212a936
+  commit_id: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
   api_version: v1
   last_modified: '2025-09-02'
   family_id: overpass
