@@ -77,11 +77,25 @@ class RenderReport
       case check
       when "schema"  then "Schema"
       when "urls"    then "URLs"
+      when "weights" then "Weights"
       when "install" then "Install (#{platform})"
       else check.to_s
       end
     end
   end
+
+  # One-line what/why, shown once per check rather than in every failure
+  # message (which is how the issue body used to be 14 KB of repeated prose).
+  CHECK_GUIDANCE = {
+    "schema" => "The formula does not validate against the v5 formula schema.",
+    "urls" => "A formula resource URL is unreachable.",
+    "install" => "The formula could not be installed from its upstream resources " \
+                 "(download, checksum, extraction).",
+    "weights" => "A family and type must declare the same `weight:` in every formula: " \
+                 "a weights request reads the declaration at the family's key while the " \
+                 "located cuts come from every formula that ships the family. " \
+                 "Align the declarations (fontist/formulas#347).",
+  }.freeze
 
   def initialize(_args)
     OptionParser.new do |opts|
@@ -259,6 +273,7 @@ class RenderReport
 
   def render_failure_section(label, failures, open:)
     body = render_failure_table(failures)
+    guidance = guidance_for(label)
     open_attr = open ? " open" : ""
     noun = failures.size == 1 ? "failure" : "failures"
     summary = "<summary><b>#{label}</b> — #{failures.size} #{noun}</summary>"
@@ -267,9 +282,14 @@ class RenderReport
       "<details#{open_attr}>",
       summary,
       "",
+      *(guidance ? [guidance, ""] : []),
       body,
       "</details>",
     ].join("\n")
+  end
+
+  def guidance_for(label)
+    CHECK_GUIDANCE[label.to_s.split(" (").first.downcase]
   end
 
   def render_failure_table(failures)
@@ -375,22 +395,52 @@ class RenderReport
     parts = []
     parts << issue_header(results)
     parts << summary_table(results)
-    parts.concat(failure_sections(results, default_collapsed_threshold: 1_000_000))
+    parts.concat(issue_failure_sections(results))
     parts << issue_footer
     parts.compact.join("\n\n")
   end
 
+  # Grouped failure list for the issue: one section per failed check (with the
+  # check's guidance once) and one block per formula.
+  def issue_failure_sections(results)
+    failures_by_check(results).map do |label, failures|
+      issue_failure_section(label, failures)
+    end
+  end
+
+  def issue_failure_section(label, failures)
+    groups = failures.group_by { |f| [f["formula"], f["formula_path"]] }
+    noun = failures.size == 1 ? "failure" : "failures"
+    lines = []
+    lines << "<details open>"
+    lines << "<summary><b>#{label}</b> — #{failures.size} #{noun} " \
+             "in #{groups.size} formula#{'s' if groups.size != 1}</summary>"
+    lines << ""
+    if (guidance = guidance_for(label))
+      lines << guidance
+      lines << ""
+    end
+    groups.each_value do |group|
+      lines << "- **#{format_formula_link(group.first)}** (#{group.size})"
+      group.each do |f|
+        lines << "  - #{format_failure_detail(f)}"
+      end
+    end
+    lines << "</details>"
+    lines.join("\n")
+  end
+
   def issue_header(results)
     failed = failed_checks_count(results)
-    timestamp = Time.now.utc.iso8601
+    failures = total_failures(results)
+    noun = failures == 1 ? "failure" : "failures"
+    meta = []
+    meta << "[workflow run](#{@run_url})" if @run_url
+    meta << "commit [`#{@commit_sha[0, 7]}`](#{REPO_BASE}/commit/#{@commit_sha})" if @commit_sha
+    meta << "generated #{Time.now.utc.iso8601}"
 
-    header = "## Formula Health Check Failed\n\n" \
-              "The periodic formula health check detected failures.\n\n"
-    header += "- **Workflow run:** #{@run_url}\n" if @run_url
-    header += "- **Commit:** `#{@commit_sha}`\n" if @commit_sha
-    header += "- **Generated at:** #{timestamp}\n"
-    header += "- **Failed checks:** #{failed} of #{results.size}\n"
-    header
+    "## Formula Health Check Failed\n\n" \
+      "**#{failed} of #{results.size}** checks failed · **#{failures}** #{noun} · #{meta.join(' · ')}"
   end
 
   def issue_footer

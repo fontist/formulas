@@ -249,6 +249,36 @@ Dir.mktmpdir("ff-render-") do |input, _|
   assert_includes("step-summary: 'and X more'", summary, "and 7 more")
 end
 
+# ────────────────────────────────────────────────────────────────────────────
+# Test 8: issue body groups failures per formula and prints guidance once
+# ────────────────────────────────────────────────────────────────────────────
+Dir.mktmpdir("ff-render-") do |input, _|
+  output = File.join(input, "out")
+  failures = [
+    sample_failure(formula: "inter", path: "Formulas/google/inter.yml",
+                   message: "[inter thin, regular] declares different weights in different formulas (a=250, b=100)"),
+    sample_failure(formula: "inter", path: "Formulas/google/inter.yml",
+                   message: "[inter thin, italic] declares different weights in different formulas (a=250, b=100)"),
+    sample_failure(formula: "lato", path: "Formulas/google/lato.yml",
+                   message: "[lato hairline, regular] declares different weights in different formulas (a=250, b=100)"),
+  ]
+  write_result(input, "weights.json", sample_result(check: "weights", failures: failures))
+
+  out = run_renderer(input, output,
+                     run_url: "https://example/run/8",
+                     commit_sha: "abc123")
+  issue = out["issue-body.md"]
+  assert_includes("issue: weights label", issue, "<b>Weights</b> — 3 failures in 2 formulas")
+  assert_includes("issue: grouped formula heading", issue,
+                  "**[`inter`](https://github.com/fontist/formulas/blob/abc123/Formulas/google/inter.yml)** (2)")
+  assert_includes("issue: one-failure formula heading", issue,
+                  "**[`lato`](https://github.com/fontist/formulas/blob/abc123/Formulas/google/lato.yml)** (1)")
+  assert_includes("issue: guidance present", issue, "Align the declarations")
+  assert("issue: guidance only once", issue.scan("Align the declarations").size == 1)
+  assert_includes("issue: header summary line", issue,
+                  "**1 of 1** checks failed · **3** failures")
+end
+
 puts
 puts "=" * 60
 puts "RENDER_REPORT TESTS: #{$pass} passed, #{$fail} failed"

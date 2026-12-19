@@ -107,9 +107,7 @@ class ValidateWeights
 
       listed = entries.map { |name, weight| "#{name}=#{weight}" }.join(", ")
       @errors << { file: path, message:
-        "[#{family_name}, #{type}] declares more than one weight (#{listed}); " \
-        "fontist resolves one declaration per family and type, so the winner " \
-        "would be arbitrary" }
+        "[#{family_name}, #{type}] declares more than one weight (#{listed})" }
     end
   rescue Psych::Exception => e
     @errors << { file: path, message: "unreadable YAML (#{e.message})" }
@@ -126,10 +124,7 @@ class ValidateWeights
       # weights); a disagreement is now a failure, not a warning.
       @errors << { file: by_formula.keys.sort.first, message:
         "[#{family_name}, #{type}] declares different weights in different " \
-        "formulas (#{listed}); a weights request reads the declarations of " \
-        "the formula at the family's key while the located cuts come from " \
-        "every formula that ships the family, so the siblings cannot agree " \
-        "to disagree" }
+        "formulas (#{listed})" }
     end
   end
 
