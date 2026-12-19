@@ -64,13 +64,16 @@ jobs:
       - name: Link Checker
         uses: lycheeverse/lychee-action@v2
         with:
+          # Hand-written docs only: browse/ and licenses/ are generated from the
+          # formula data, whose URLs are covered by formula-health's URL check.
           args: >-
             --cache
             --verbose
             --no-progress
             --config lychee.toml
             --root-dir ${{ github.workspace }}/docs/dist
-            'dist/**/*.html'
+            'dist/index.html'
+            'dist/guide/**/*.html'
           fail: true
           output: link-check-results.md
           format: markdown

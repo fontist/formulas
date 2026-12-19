@@ -134,4 +134,4 @@ If you're still unsure:
 
 1. Check the formula page for license details
 2. Visit the font's homepage (linked in formula)
-3. Ask on [GitHub Discussions](https://github.com/fontist/formulas/discussions)
+3. Ask on [GitHub Issues](https://github.com/fontist/formulas/issues)
