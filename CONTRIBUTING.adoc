@@ -75,6 +75,27 @@ what a formula declares.
   redistribution terms. Anything beyond "install on this machine" belongs
   in the private corpus.
 
+== Font relationships
+
+A font may declare how it relates to other families under `relationships`
+(Fontist reads these for `fontist relationships` and generates fontconfig
+substitution aliases):
+
+[source,yaml]
+----
+- name: D050000L
+  relationships:
+    substitutes_for:
+    - ITC Zapf Dingbats
+    - Zapf Dingbats
+----
+
+`substitutes_for` lists families this font can stand in for;
+`compatible_with` lists metric-compatible families; `style_of` names the
+family this font is a stylistic alternative of. Fontist never swaps fonts
+silently — the relationships are metadata for explicit user choice and
+fontconfig aliases.
+
 == Validation before you open the PR
 
 [source,sh]
