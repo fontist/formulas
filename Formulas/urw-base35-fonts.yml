@@ -11,6 +11,12 @@ resources:
     file_size: 11122888
 fonts:
 - name: C059
+  relationships:
+    substitutes_for:
+    - New Century Schoolbook
+    - Century Schoolbook
+    - Century
+    - Tex Gyre Schola
   styles:
   - family_name: C059
     type: Bold
@@ -50,6 +56,11 @@ fonts:
     formats:
     - otf
 - name: D050000L
+  relationships:
+    substitutes_for:
+    - ITC Zapf Dingbats
+    - ITC Zapf Dingbats Std
+    - Zapf Dingbats
   styles:
   - family_name: D050000L
     type: Regular
@@ -61,6 +72,10 @@ fonts:
     formats:
     - ttf
 - name: Nimbus Mono PS
+  relationships:
+    substitutes_for:
+    - Courier
+    - TeX Gyre Cursor
   styles:
   - family_name: Nimbus Mono PS
     type: Bold
@@ -99,6 +114,10 @@ fonts:
     formats:
     - otf
 - name: Nimbus Roman
+  relationships:
+    substitutes_for:
+    - Times
+    - TeX Gyre Termes
   styles:
   - family_name: Nimbus Roman
     type: Bold
@@ -137,6 +156,10 @@ fonts:
     formats:
     - otf
 - name: Nimbus Sans
+  relationships:
+    substitutes_for:
+    - Helvetica
+    - TeX Gyre Heros
   styles:
   - family_name: Nimbus Sans
     type: Bold
@@ -175,6 +198,10 @@ fonts:
     formats:
     - otf
 - name: Nimbus Sans Narrow
+  relationships:
+    substitutes_for:
+    - Helvetica Narrow
+    - TeX Gyre Heros Cn
   styles:
   - family_name: Nimbus Sans Narrow
     type: Bold
@@ -213,6 +240,11 @@ fonts:
     formats:
     - otf
 - name: P052
+  relationships:
+    substitutes_for:
+    - Palatino
+    - Palatino Linotype
+    - Tex Gyre Pagella
   styles:
   - family_name: P052
     type: Bold
@@ -252,6 +284,11 @@ fonts:
     formats:
     - otf
 - name: Standard Symbols PS
+  relationships:
+    substitutes_for:
+    - Symbol
+    - SymbolNeu
+    - Symbol Neu for Powerline
   styles:
   - family_name: Standard Symbols PS
     type: Regular
@@ -263,6 +300,11 @@ fonts:
     formats:
     - otf
 - name: URW Bookman
+  relationships:
+    substitutes_for:
+    - ITC Bookman
+    - Bookman Old Style
+    - TeX Gyre Bonum
   styles:
   - family_name: URW Bookman
     type: Demi
@@ -303,6 +345,10 @@ fonts:
     formats:
     - otf
 - name: URW Gothic
+  relationships:
+    substitutes_for:
+    - ITC Avant Garde Gothic
+    - TeX Gyre Adventor
   styles:
   - family_name: URW Gothic
     type: Book
@@ -345,6 +391,10 @@ fonts:
     formats:
     - otf
 - name: Z003
+  relationships:
+    substitutes_for:
+    - ITC Zapf Chancery
+    - TeX Gyre Chorus
   styles:
   - family_name: Z003
     type: Medium Italic

@@ -13,6 +13,10 @@ resources:
     format: ttf
 fonts:
 - name: Courier Prime
+  relationships:
+    substitutes_for:
+    - Courier New
+    - Courier
   styles:
   - family_name: Courier Prime
     type: Bold

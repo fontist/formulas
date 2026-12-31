@@ -12,6 +12,9 @@ resources:
     format: ttf
 fonts:
 - name: Selawik
+  relationships:
+    substitutes_for:
+    - Segoe UI
   styles:
   - family_name: Selawik
     type: Bold
@@ -36,6 +39,9 @@ fonts:
     formats:
     - ttf
 - name: Selawik Light
+  relationships:
+    substitutes_for:
+    - Segoe UI
   styles:
   - family_name: Selawik Light
     type: Regular
@@ -52,6 +58,9 @@ fonts:
     formats:
     - ttf
 - name: Selawik Semibold
+  relationships:
+    substitutes_for:
+    - Segoe UI
   styles:
   - family_name: Selawik Semibold
     type: Regular
@@ -68,6 +77,9 @@ fonts:
     formats:
     - ttf
 - name: Selawik Semilight
+  relationships:
+    substitutes_for:
+    - Segoe UI
   styles:
   - family_name: Selawik Semilight
     type: Regular

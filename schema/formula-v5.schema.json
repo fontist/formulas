@@ -216,6 +216,28 @@
         "name": {
           "type": "string"
         },
+        "relationships": {
+          "type": "object",
+          "description": "Font relationships: families this font can stand in for, metric-compatible families, and the family it is a stylistic alternative of",
+          "additionalProperties": false,
+          "properties": {
+            "substitutes_for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "compatible_with": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style_of": {
+              "type": "string"
+            }
+          }
+        },
         "styles": {
           "type": "array",
           "items": {

@@ -12,6 +12,9 @@ resources:
     format: ttf
 fonts:
 - name: Liberation Mono
+  relationships:
+    compatible_with:
+    - Courier New
   styles:
   - family_name: Liberation Mono
     type: Bold
@@ -70,6 +73,9 @@ fonts:
     formats:
     - ttf
 - name: Liberation Sans
+  relationships:
+    compatible_with:
+    - Arial
   styles:
   - family_name: Liberation Sans
     type: Bold
@@ -128,6 +134,9 @@ fonts:
     formats:
     - ttf
 - name: Liberation Serif
+  relationships:
+    compatible_with:
+    - Times New Roman
   styles:
   - family_name: Liberation Serif
     type: Bold
