@@ -96,6 +96,16 @@ family this font is a stylistic alternative of. Fontist never swaps fonts
 silently — the relationships are metadata for explicit user choice and
 fontconfig aliases.
 
+== Restrictions
+
+Mark a restricted font version at the formula level with `restrictions`
+(labels such as `trial`, `no-commercial-use`, `restricted-license`,
+`preview-print`, `editable`, `no-subsetting`, `bitmap-only`). Fontist
+prefers the newest unrestricted formula when several provide the font.
+
+Styles carry OS/2 `fsType` embedding restrictions under `embedding`; new
+formulas get it from `create-formula` and imports.
+
 == Validation before you open the PR
 
 [source,sh]
