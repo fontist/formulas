@@ -44,6 +44,13 @@
       "type": "string",
       "description": "SPDX identifier, including the RFN/no-RFN suffix"
     },
+    "restrictions": {
+      "type": "array",
+      "description": "Restrictions on this font version (e.g. trial, no-commercial-use); unrestricted formulas are preferred when available",
+      "items": {
+        "type": "string"
+      }
+    },
     "requires_license_agreement": {
       "type": "string",
       "description": "Text shown when the font requires the user's agreement"
@@ -359,6 +366,13 @@
         },
         "formats": {
           "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "embedding": {
+          "type": "array",
+          "description": "OS/2 fsType embedding restrictions recorded from the font file (restricted-license, preview-print, editable, no-subsetting, bitmap-only)",
           "items": {
             "type": "string"
           }
