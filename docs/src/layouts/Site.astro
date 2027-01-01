@@ -143,11 +143,12 @@ const searchEntries = [
       showChrome && (
         <header class="site-header">
           <div class="site-header-inner">
-            <a href={`${base}/`} class="site-logo">
+            <a href="https://www.fontist.org/" class="site-logo">
               <img src={`${base}/logo-full.svg`} alt="Fontist Formulas" />
             </a>
             <nav class="site-nav">
               <a href="https://www.fontist.org">← Fontist.org</a>
+              <a href={`${base}/`}>Home</a>
               <a href={`${base}/guide/`} class:list={{ active: isGuide }}>Guide</a>
               <a href={`${base}/licenses/`} class:list={{ active: isLicenses }}>Licenses</a>
               <a href={`${base}/browse/`}>Formulas</a>
