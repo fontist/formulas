@@ -16,11 +16,15 @@ const { entry } = Astro.props;
 const { Content } = await render(entry);
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const href = (p) => `${base}${p}`;
+const editUrl = `https://github.com/fontist/formulas/edit/v5/docs/guide/${entry.id}.md`;
 ---
 <Site title={entry.data.title ?? "Guide"} description={entry.data.description}>
   <article class="prose doc-page">
     <Content />
   </article>
+  <p class="edit-link">
+    <a href={editUrl} target="_blank" rel="noopener">Edit this page on GitHub</a>
+  </p>
   <nav class="doc-page-nav">
     <a href={href("/guide/")}>← Guide overview</a>
     <a href={href("/licenses/")}>Licenses →</a>
