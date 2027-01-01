@@ -3,6 +3,7 @@ import * as YAML from "yaml";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { resolve, join, basename, dirname } from "node:path";
 import { glob } from "glob";
+import { pickV6Metadata, buildCatalogMetadata, renderMetadataSection } from "./formula-metadata.js";
 
 const projectRoot = resolve(process.cwd(), "..");
 
@@ -656,6 +657,7 @@ function getFormulaName(slug) {
 }
 
 const allFormulas = [];
+const catalogFormulaStyles = [];
 
 // Process all formula files
 const formulaFiles = await glob("**/*.y{a,}ml", {
@@ -704,6 +706,8 @@ for (const relativeFilePath of formulaFiles) {
         formats: style.formats || [],
         variable_font: style.variable_font || false,
         variable_axes: style.variable_axes || [],
+        weight: style.weight,
+        ...pickV6Metadata(style),
       };
 
       fontFamilies[familyName].push(styleInfo);
@@ -723,7 +727,7 @@ for (const relativeFilePath of formulaFiles) {
 
       (font.styles || []).forEach((style) => {
         const styleInfo = {
-          family_name: style.family_name || familyName,
+          family_name: style.family_name || style.preferred_family_name || familyName,
           type: style.type || "Regular",
           full_name: style.full_name,
           post_script_name: style.post_script_name,
@@ -734,37 +738,8 @@ for (const relativeFilePath of formulaFiles) {
           formats: style.formats || [],
           variable_font: style.variable_font || false,
           variable_axes: style.variable_axes || [],
-        };
-
-        fontFamilies[familyName].push(styleInfo);
-        allStyles.push(styleInfo);
-
-        if (style.copyright) allCopyrights.add(style.copyright);
-      });
-    });
-  });
-
-  // Process font collections (TTC files)
-  (yaml.font_collections || []).forEach((collection) => {
-    (collection.fonts || []).forEach((font) => {
-      const familyName = font.name;
-      if (!fontFamilies[familyName]) {
-        fontFamilies[familyName] = [];
-      }
-
-      (font.styles || []).forEach((style) => {
-        const styleInfo = {
-          family_name: style.family_name || style.preferred_family_name || familyName,
-          type: style.type || "Regular",
-          full_name: style.full_name,
-          post_script_name: style.post_script_name,
-          version: style.version,
-          font: style.font,
-          copyright: style.copyright,
-          collection_file: collection.filename,
-          formats: style.formats || [],
-          variable_font: style.variable_font || false,
-          variable_axes: style.variable_axes || [],
+          weight: style.weight,
+          ...pickV6Metadata(style),
         };
 
         fontFamilies[familyName].push(styleInfo);
@@ -892,6 +867,8 @@ ${styles
 `;
   }
 
+  const metadataSection = renderMetadataSection(allStyles);
+
   // Build license section
   const licenseLinks = [];
   if (licenseInfo.docLink) {
@@ -996,6 +973,7 @@ ${sourceSection}
 
 ${resourcesSection}
 ${fontsSection}
+${metadataSection}
 ${copyrightSection}
 ${licenseSection}
 
@@ -1008,6 +986,8 @@ ${licenseSection}
 
   await mkdir(dirname(`browse/${slug}.md`), { recursive: true });
   await writeFile(`browse/${slug}.md`, md);
+
+  catalogFormulaStyles.push({ slug, name: displayName, formulaName, styles: allStyles });
 
   // Collect for index
   allFormulas.push({
@@ -1044,6 +1024,10 @@ const formulasJson = allFormulas.map((f) => ({
 }));
 
 await writeFile("public/formulas-data.json", JSON.stringify(formulasJson, null, 2));
+
+// Per-style v6 metadata for the public catalog API (only formulas carrying it).
+const catalogMetadata = buildCatalogMetadata(catalogFormulaStyles);
+await writeFile("public/formula-metadata.json", JSON.stringify(catalogMetadata, null, 2));
 
 // Lightweight stats for the homepage counters.
 // Lets the landing page render totals without fetching the full 1.8MB index.

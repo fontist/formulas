@@ -106,6 +106,25 @@ prefers the newest unrestricted formula when several provide the font.
 Styles carry OS/2 `fsType` embedding restrictions under `embedding`; new
 formulas get it from `create-formula` and imports.
 
+== Formula v6 metadata
+
+Formula schema v6 adds optional per-style font metadata: `unicode`
+(`total_codepoints`, CSS-syntax `ranges`, optional `blocks`/`scripts`),
+`opentype_features` (GSUB/GPOS tags), `color_formats` (`colr_v0`,
+`colr_v1`, `cpal`, `svg`, `cbdt`, `sbix`), `axes` (`tag`, `name`, `min`,
+`default`, `max`), `named_instances` (`name`, `postscript_name`,
+`coordinates`) and the OS/2 `fs_type` with decoded `embedding` labels.
+v4 and v5 formulas remain valid; v6 formulas declare `schema_version: 6`.
+The full reference and migration workflow live in
+docs/guide/formula-v6.md.
+
+Backfill metadata from extracted font files with:
+
+[source,sh]
+----
+ruby process/backfill_metadata.rb --font-dir /path/to/fonts Formulas/example.yml
+----
+
 == Validation before you open the PR
 
 [source,sh]
@@ -142,16 +161,17 @@ formula repositories themselves clone through git credentials; see
 
 == The machine-readable schema
 
-`schema/formula-v5.schema.json` is the v5 formula model as a JSON
-Schema (draft 2020-12) — the field reference the language faces
-(fontist-rs, fontist-py, fontist-ts) and the editors consume. It is
-validated against the whole corpus in CI:
+`schema/formula-v4.schema.json`, `schema/formula-v5.schema.json` and
+`schema/formula-v6.schema.json` are the v4 (legacy), v5 and v6 formula models
+as JSON Schemas (draft 2020-12) — the field reference the language faces
+(fontist-rs, fontist-py, fontist-ts) and the editors consume. The validator
+selects the schema by each formula's `schema_version`:
 
 [source,sh]
 ----
 python3 .github/scripts/validate_json_schema.py \
-  --directory Formulas --schema schema/formula-v5.schema.json
+  --directory Formulas --schema-dir schema
 ----
 
-The Ruby `validate_schema.rb` enforces the structural contract; the
-JSON Schema must accept everything that script accepts.
+The Ruby `validate_schema.rb` enforces the structural contract for v4, v5 and
+v6; the JSON Schemas must accept everything that script accepts.

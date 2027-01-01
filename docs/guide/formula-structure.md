@@ -99,6 +99,42 @@ fonts:
         source_resource: ttf_static
 ```
 
+### Formula v6 metadata
+
+Schema version 6 adds optional per-style metadata about the font file:
+Unicode coverage and ranges (`unicode`), OpenType features
+(`opentype_features`), color-font capability (`color_formats`), variation
+axes (`axes`) and named instances (`named_instances`), the raw OS/2
+`fs_type`, and decoded embedding restrictions (`embedding`). v4 and v5
+formulas remain valid; v6 is opt-in. See
+[Formula v6 Metadata](/guide/formula-v6) for the field reference, example
+and migration workflow.
+
+```yaml
+schema_version: 6
+fonts:
+  - name: Family
+    styles:
+      - family_name: Family
+        type: Regular
+        font: Family-Regular.ttf
+        unicode:
+          total_codepoints: 191
+          ranges: [U+0020-007E, U+00A0-00FF]
+        opentype_features: [kern, liga]
+        color_formats: [colr_v1, cpal]
+        axes:
+          - tag: wght
+            name: Weight
+            min: 100
+            default: 400
+            max: 900
+        named_instances:
+          - name: Regular
+            coordinates: { wght: 400 }
+        fs_type: 0
+```
+
 ### Font Collections (TTC)
 
 For TrueType Collection files containing multiple fonts:
