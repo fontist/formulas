@@ -1,0 +1,26 @@
+---
+schema_version: 5
+name: V5 Legacy
+description: Formula v5 legacy example
+homepage: https://example.com/v5
+resources:
+  v5_legacy.zip:
+    urls:
+    - https://example.com/v5_legacy.zip
+    sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    file_size: 2048
+fonts:
+- name: V5 Legacy
+  styles:
+  - family_name: V5 Legacy
+    type: Regular
+    full_name: V5 Legacy Regular
+    post_script_name: V5Legacy-Regular
+    version: '1.000'
+    font: V5Legacy-Regular.ttf
+    formats:
+    - ttf
+    variable_font: false
+    weight: 400
+    embedding:
+    - restricted-license

@@ -1,0 +1,601 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fontist.org/schema/formula-v6.schema.json",
+  "title": "Fontist font formula (schema version 6)",
+  "description": "One formula per font family (or family set): what to download, what license applies, and which styles each shipped file carries, plus per-style font metadata (Unicode coverage, OpenType features, color capability, variation axes, named instances, OS/2 fsType/embedding). The authoritative field reference is this schema; the prose guide lives in CONTRIBUTING.adoc and docs/guide/formula-v6.md.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "resources"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 6
+    },
+    "name": {
+      "type": "string",
+      "description": "Formula name; derivable from the first family when absent"
+    },
+    "description": {
+      "type": "string"
+    },
+    "homepage": {
+      "type": "string"
+    },
+    "repository": {
+      "type": "string"
+    },
+    "copyright": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string",
+      "description": "Full license text"
+    },
+    "license_url": {
+      "type": "string"
+    },
+    "open_license": {
+      "type": "string",
+      "description": "Full license text for openly licensed fonts"
+    },
+    "spdx_license": {
+      "type": "string",
+      "description": "SPDX identifier, including the RFN/no-RFN suffix"
+    },
+    "restrictions": {
+      "type": "array",
+      "description": "Restrictions on this font version (e.g. trial, no-commercial-use); unrestricted formulas are preferred when available",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requires_license_agreement": {
+      "type": "string",
+      "description": "Text shown when the font requires the user's agreement"
+    },
+    "command": {
+      "type": "string",
+      "description": "Provenance: the command that produced this formula"
+    },
+    "font_version": {
+      "type": "string"
+    },
+    "min_fontist": {
+      "type": "string",
+      "description": "Minimum fontist version the formula needs"
+    },
+    "display_progress_bar": {
+      "type": "boolean"
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Platforms the formula installs on; absent means all"
+    },
+    "categories": {
+      "type": "object",
+      "description": "Categorisation metadata (script, variable, use_case, style)",
+      "additionalProperties": {
+        "type": [
+          "array",
+          "boolean",
+          "string"
+        ]
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Remote data keyed by an arbitrary identifier",
+      "additionalProperties": {
+        "$ref": "#/$defs/resource"
+      }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fontFamily"
+      }
+    },
+    "font_collections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/collection"
+      }
+    },
+    "extract": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/extract"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/extract"
+          }
+        }
+      ]
+    },
+    "import_source": {
+      "type": "object",
+      "description": "Where the formula was generated from",
+      "properties": {
+        "type": {
+          "enum": [
+            "google",
+            "sil",
+            "macos",
+            "windows"
+          ]
+        },
+        "commit_id": {
+          "type": "string"
+        },
+        "api_version": {
+          "type": "string"
+        },
+        "last_modified": {
+          "type": "string"
+        },
+        "family_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "integer",
+          "boolean"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "urls": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Per-file URLs when the source serves files individually (Google fonts)"
+        },
+        "source": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "One hash, or one per mirror when the mirrors serve identical bytes"
+        },
+        "file_size": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "description": "Archive or font format the resource carries"
+        },
+        "variable_axes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Variation axes the resource's variable files carry"
+        },
+        "capability_name": {
+          "type": "string"
+        }
+      }
+    },
+    "fontFamily": {
+      "type": "object",
+      "required": [
+        "name",
+        "styles"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "relationships": {
+          "type": "object",
+          "description": "Font relationships: families this font can stand in for, metric-compatible families, and the family it is a stylistic alternative of",
+          "additionalProperties": false,
+          "properties": {
+            "substitutes_for": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "compatible_with": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "style_of": {
+              "type": "string"
+            }
+          }
+        },
+        "styles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/style"
+          }
+        }
+      }
+    },
+    "style": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/styleBase"
+        },
+        {
+          "type": "object",
+          "required": [
+            "family_name",
+            "type",
+            "font"
+          ],
+          "properties": {
+            "family_name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "font": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "collection": {
+      "type": "object",
+      "required": [
+        "filename",
+        "fonts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "filename": {
+          "type": "string",
+          "description": "Collection file inside the resource"
+        },
+        "source_filename": {
+          "type": "string",
+          "description": "File name in the source release, when it differs"
+        },
+        "fonts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "styles"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "styles": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/styleBase"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "extract": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string",
+          "description": "Inner file to extract from the archive"
+        },
+        "options": {
+          "type": "object",
+          "description": "Extractor options (e.g. zip's fonts_sub_dir)"
+        }
+      }
+    },
+    "styleBase": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "RIBBI subfamily (name ID 2)"
+        },
+        "font": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "File name inside the resource"
+        },
+        "formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "embedding": {
+          "type": "array",
+          "description": "OS/2 fsType embedding restrictions recorded from the font file (restricted-license, preview-print, editable, no-subsetting, bitmap-only); empty/absent means installable embedding",
+          "items": {
+            "enum": [
+              "restricted-license",
+              "preview-print",
+              "editable",
+              "no-subsetting",
+              "bitmap-only"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "full_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "post_script_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "copyright": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "preferred_family_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Typographic family (name ID 16)"
+        },
+        "preferred_type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Typographic subfamily (name ID 17)"
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Declared numeric weight (Layer 2 of the resolution; fontist/fontist#575)"
+        },
+        "variable_font": {
+          "type": "boolean"
+        },
+        "variable_axes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_font": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "File name in the source release, when it differs from the installed name"
+        },
+        "source_resource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Resource identifier the style's file comes from"
+        },
+        "fs_type": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "Raw OS/2 fsType embedding bitfield as stored in the font file"
+        },
+        "unicode": {
+          "type": "object",
+          "description": "Per-style Unicode coverage extracted from the font cmap",
+          "additionalProperties": false,
+          "required": [
+            "total_codepoints",
+            "ranges"
+          ],
+          "properties": {
+            "total_codepoints": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ranges": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Coalesced contiguous codepoint ranges in CSS unicode-range syntax with uppercase hex, sorted ascending (e.g. U+0020-007E)",
+              "items": {
+                "type": "string",
+                "pattern": "^U\\+[0-9A-F]{4,6}(-[0-9A-F]{4,6})?$"
+              }
+            },
+            "blocks": {
+              "type": "array",
+              "description": "Unicode block names covered by the face (optional)",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "scripts": {
+              "type": "array",
+              "description": "Unicode scripts covered by the face (optional)",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            }
+          }
+        },
+        "opentype_features": {
+          "type": "array",
+          "description": "OpenType layout feature tags (GSUB/GPOS) carried by the face, sorted and unique",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{4}$"
+          },
+          "uniqueItems": true
+        },
+        "color_formats": {
+          "type": "array",
+          "description": "Color font capabilities carried by the face: COLR v0/v1, CPAL, SVG, CBDT/CBLC, sbix",
+          "items": {
+            "enum": [
+              "colr_v0",
+              "colr_v1",
+              "cpal",
+              "svg",
+              "cbdt",
+              "sbix"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "axes": {
+          "type": "array",
+          "description": "Variable font axes (fvar) with min/default/max and optional name",
+          "items": {
+            "$ref": "#/$defs/variationAxis"
+          }
+        },
+        "named_instances": {
+          "type": "array",
+          "description": "Named instances from the fvar table with axis coordinates",
+          "items": {
+            "$ref": "#/$defs/namedInstance"
+          }
+        }
+      }
+    },
+    "variationAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "min",
+        "default",
+        "max"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{4}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "min": {
+          "type": "number"
+        },
+        "default": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        }
+      }
+    },
+    "namedInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "coordinates"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "postscript_name": {
+          "type": "string"
+        },
+        "coordinates": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9]{4}$"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

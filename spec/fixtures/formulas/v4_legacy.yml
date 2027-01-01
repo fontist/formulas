@@ -1,0 +1,21 @@
+---
+name: V4 Legacy
+description: Legacy v4 formula example (no schema_version)
+homepage: https://example.com/v4
+resources:
+  v4_legacy.zip:
+    urls:
+    - https://example.com/v4_legacy.zip
+    sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    file_size: 4096
+fonts:
+- name: V4 Legacy
+  styles:
+  - family_name: V4 Legacy
+    type: Regular
+    full_name: V4 Legacy Regular
+    post_script_name: V4Legacy-Regular
+    version: '1.000'
+    font: V4Legacy-Regular.ttf
+extract:
+  format: zip

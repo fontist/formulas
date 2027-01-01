@@ -87,7 +87,7 @@ class RenderReport
   # One-line what/why, shown once per check rather than in every failure
   # message (which is how the issue body used to be 14 KB of repeated prose).
   CHECK_GUIDANCE = {
-    "schema" => "The formula does not validate against the v5 formula schema.",
+    "schema" => "The formula does not validate against the formula schema (v5/v6).",
     "urls" => "A formula resource URL is unreachable.",
     "install" => "The formula could not be installed from its upstream resources " \
                  "(download, checksum, extraction).",

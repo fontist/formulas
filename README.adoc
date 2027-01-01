@@ -201,6 +201,12 @@ declarations and the validation commands — and the
 
 == Formula schema
 
-The v5 formula model is machine-readable:
-link:schema/formula-v5.schema.json[schema/formula-v5.schema.json]
-(JSON Schema draft 2020-12), validated against the corpus in CI.
+The formula models are machine-readable as JSON Schema (draft 2020-12),
+validated against the corpus in CI:
+link:schema/formula-v4.schema.json[schema/formula-v4.schema.json] (legacy),
+link:schema/formula-v5.schema.json[schema/formula-v5.schema.json] and
+link:schema/formula-v6.schema.json[schema/formula-v6.schema.json]
+(per-style v6 metadata: Unicode ranges, OpenType features, color capability,
+variation axes/named instances, OS/2 fsType/embedding). See
+link:docs/guide/formula-v6.md[the v6 metadata guide] for the field reference
+and migration workflow.

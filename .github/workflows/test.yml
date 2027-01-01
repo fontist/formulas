@@ -5,14 +5,22 @@ on:
     branches: [ 'v[0-9]+' ]
     paths:
       - 'Formulas/**'
+      - 'schema/**'
+      - 'spec/**'
       - 'test/**'
+      - 'docs/**'
+      - 'process/**'
       - '.github/scripts/**'
       - '.github/workflows/test.yml'
       - 'Gemfile*'
   pull_request:
     paths:
       - 'Formulas/**'
+      - 'schema/**'
+      - 'spec/**'
       - 'test/**'
+      - 'docs/**'
+      - 'process/**'
       - '.github/scripts/**'
       - '.github/workflows/test.yml'
       - 'Gemfile*'
@@ -60,6 +68,31 @@ jobs:
 
       - if: matrix.os == 'windows-latest'
         run: bundle exec ruby test/test_formulas.rb --platform windows --shard ${{ matrix.shard }}
+
+  schema:
+    name: Formula schema fixtures and v6 metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ruby schema validation (fixtures)
+        run: ruby .github/scripts/validate_schema.rb --directory spec/fixtures/formulas
+
+      - name: Install JSON Schema dependencies
+        run: pip install jsonschema pyyaml --quiet
+
+      - name: JSON Schema validation (fixtures, v4/v5/v6 dispatch)
+        run: |
+          python3 .github/scripts/validate_json_schema.py \
+            --directory spec/fixtures/formulas --schema-dir schema
+
+      - name: JSON Schema validation (corpus backward compatibility)
+        run: |
+          python3 .github/scripts/validate_json_schema.py \
+            --directory Formulas --schema-dir schema
+
+      - name: Catalog metadata helper tests
+        run: node --test docs/test/formula-metadata.test.js
 
   formula-checks:
     runs-on: ubuntu-latest
@@ -123,7 +156,7 @@ jobs:
           pip install jsonschema pyyaml --quiet
           python3 .github/scripts/validate_json_schema.py \
             --directory Formulas \
-            --schema schema/formula-v5.schema.json \
+            --schema-dir schema \
             --json-output results/json-schema.json
 
       - name: Weights validation
